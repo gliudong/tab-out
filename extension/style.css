@@ -1156,3 +1156,288 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   opacity: 0.6;
   flex-shrink: 0;
 }
+
+.archive-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.archive-item-description {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archive-item-edit {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  opacity: 0.3;
+  transition: opacity 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.archive-item-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.archive-item-edit:hover {
+  opacity: 1;
+  color: var(--accent-amber);
+}
+
+/* Description in active deferred items */
+.deferred-description {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Edit button in deferred items */
+.deferred-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.deferred-edit {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  opacity: 0.3;
+  transition: opacity 0.15s, color 0.15s;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.deferred-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.deferred-edit:hover {
+  opacity: 1;
+  color: var(--accent-amber);
+}
+
+
+/* ================================================================
+   EDIT MODAL — for editing saved item title and description
+   ================================================================ */
+
+.edit-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  animation: modalFadeIn 0.2s ease both;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.edit-modal[style*="flex"] {
+  display: flex;
+}
+
+/* Backdrop — dims the background */
+.edit-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 22, 19, 0.4);
+  backdrop-filter: blur(2px);
+  animation: backdropFadeIn 0.25s ease both;
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Modal content card */
+.edit-modal-content {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--warm-gray);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  width: 90%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes modalSlideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Modal header */
+.edit-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--warm-gray);
+}
+
+.edit-modal-header h3 {
+  font-family: 'Newsreader', serif;
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.edit-modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edit-modal-close:hover {
+  background: rgba(154, 145, 138, 0.1);
+  color: var(--ink);
+}
+
+.edit-modal-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Modal body */
+.edit-modal-body {
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.edit-form-field {
+  margin-bottom: 20px;
+}
+
+.edit-form-field:last-of-type {
+  margin-bottom: 12px;
+}
+
+.edit-form-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.edit-input,
+.edit-textarea {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--warm-gray);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.edit-input:focus,
+.edit-textarea:focus {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 3px rgba(200, 113, 58, 0.1);
+}
+
+.edit-input::placeholder,
+.edit-textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.edit-textarea {
+  resize: vertical;
+  min-height: 100px;
+  line-height: 1.5;
+}
+
+.edit-meta-info {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 8px 12px;
+  background: rgba(154, 145, 138, 0.06);
+  border-radius: 6px;
+  margin-top: 4px;
+}
+
+/* Modal footer */
+.edit-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--warm-gray);
+  background: rgba(248, 245, 240, 0.5);
+}
+
+.edit-btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 9px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.edit-btn-cancel {
+  background: none;
+  border: 1px solid var(--warm-gray);
+  color: var(--muted);
+}
+
+.edit-btn-cancel:hover {
+  background: rgba(154, 145, 138, 0.08);
+  color: var(--ink);
+}
+
+.edit-btn-save {
+  background: var(--accent-amber);
+  border: none;
+  color: white;
+}
+
+.edit-btn-save:hover {
+  background: #b36332;
+}

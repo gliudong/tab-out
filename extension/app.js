@@ -40,13 +40,14 @@ async function fetchOpenTabs() {
 
     const tabs = await chrome.tabs.query({});
     openTabs = tabs.map(t => ({
-      id:       t.id,
-      url:      t.url,
-      title:    t.title,
-      windowId: t.windowId,
-      active:   t.active,
+      id:         t.id,
+      url:        t.url,
+      title:      t.title,
+      windowId:   t.windowId,
+      active:     t.active,
+      favIconUrl: t.favIconUrl || null, // Chrome's detected favicon URL
       // Flag Tab Out's own pages so we can detect duplicate new tabs
-      isTabOut: t.url === newtabUrl || t.url === 'chrome://newtab/',
+      isTabOut:   t.url === newtabUrl || t.url === 'chrome://newtab/',
     }));
   } catch {
     // chrome.tabs API unavailable (shouldn't happen in an extension page)
@@ -223,17 +224,19 @@ async function closeTabOutDupes() {
  * saveTabForLater(tab)
  *
  * Saves a single tab to the "Saved for Later" list in chrome.storage.local.
- * @param {{ url: string, title: string }} tab
+ * @param {{ url: string, title: string, description?: string, favIconUrl?: string }} tab
  */
 async function saveTabForLater(tab) {
   const { deferred = [] } = await chrome.storage.local.get('deferred');
   deferred.push({
-    id:        Date.now().toString(),
-    url:       tab.url,
-    title:     tab.title,
-    savedAt:   new Date().toISOString(),
-    completed: false,
-    dismissed: false,
+    id:          Date.now().toString(),
+    url:         tab.url,
+    title:       tab.title,
+    description: tab.description || '',
+    favIconUrl:  tab.favIconUrl || null, // Save Chrome's favicon URL
+    savedAt:     new Date().toISOString(),
+    completed:   false,
+    dismissed:   false,
   });
   await chrome.storage.local.set({ deferred });
 }
@@ -279,6 +282,24 @@ async function dismissSavedTab(id) {
   const tab = deferred.find(t => t.id === id);
   if (tab) {
     tab.dismissed = true;
+    await chrome.storage.local.set({ deferred });
+  }
+}
+
+/**
+ * updateSavedTab(id, updates)
+ *
+ * Updates fields of an existing saved tab (title, description).
+ * @param {string} id - The tab's unique ID
+ * @param {{ title?: string, description?: string }} updates - Fields to update
+ */
+async function updateSavedTab(id, updates) {
+  const { deferred = [] } = await chrome.storage.local.get('deferred');
+  const tab = deferred.find(t => t.id === id);
+  if (tab) {
+    if (updates.title !== undefined) tab.title = updates.title;
+    if (updates.description !== undefined) tab.description = updates.description;
+    tab.editedAt = new Date().toISOString();
     await chrome.storage.local.set({ deferred });
   }
 }
@@ -468,6 +489,90 @@ function checkAndShowEmptyState() {
 
   const countEl = document.getElementById('openTabsSectionCount');
   if (countEl) countEl.textContent = '0 domains';
+}
+
+
+/* ----------------------------------------------------------------
+   EDIT MODAL — Helper functions
+   ---------------------------------------------------------------- */
+
+/**
+ * openEditModal(id)
+ *
+ * Opens the edit modal with the current title and description of a saved item.
+ */
+async function openEditModal(id) {
+  const { deferred = [] } = await chrome.storage.local.get('deferred');
+  const item = deferred.find(t => t.id === id && !t.dismissed);
+  if (!item) return;
+
+  // Populate the modal fields
+  const modal = document.getElementById('editModal');
+  const titleInput = document.getElementById('editTitle');
+  const descInput = document.getElementById('editDescription');
+  const idInput = document.getElementById('editTabId');
+  const metaInfo = document.getElementById('editMetaInfo');
+
+  titleInput.value = item.title || '';
+  descInput.value = item.description || '';
+  idInput.value = id;
+
+  // Show meta info (saved date, URL domain)
+  let domain = '';
+  try { domain = new URL(item.url).hostname.replace(/^www\./, ''); } catch {}
+  const savedAgo = timeAgo(item.savedAt);
+  metaInfo.innerHTML = `Saved ${savedAgo} from ${domain}`;
+
+  // Show the modal
+  modal.style.display = 'flex';
+  titleInput.focus();
+
+  // Store current values for cancel comparison
+  modal.dataset.originalTitle = titleInput.value;
+  modal.dataset.originalDescription = descInput.value;
+}
+
+/**
+ * closeEditModal()
+ *
+ * Closes the edit modal and resets the form.
+ */
+function closeEditModal() {
+  const modal = document.getElementById('editModal');
+  modal.style.display = 'none';
+
+  // Clear form fields
+  document.getElementById('editTitle').value = '';
+  document.getElementById('editDescription').value = '';
+  document.getElementById('editTabId').value = '';
+}
+
+/**
+ * saveEditModal()
+ *
+ * Saves the edited title and description to chrome.storage.local.
+ */
+async function saveEditModal() {
+  const id = document.getElementById('editTabId').value;
+  const title = document.getElementById('editTitle').value.trim();
+  const description = document.getElementById('editDescription').value.trim();
+
+  if (!id) return;
+
+  // Use original title if user left it blank
+  const updates = {
+    title: title || undefined,
+    description: description || '',
+  };
+
+  await updateSavedTab(id, updates);
+
+  // Re-render the deferred column
+  await renderDeferredColumn();
+
+  // Close modal and show toast
+  closeEditModal();
+  showToast('Saved item updated');
 }
 
 /**
@@ -767,9 +872,14 @@ function buildOverflowChips(hiddenTabs, urlCounts = {}) {
     const safeTitle = label.replace(/"/g, '&quot;');
     let domain = '';
     try { domain = new URL(tab.url).hostname; } catch {}
-    const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=16` : '';
+    // Use Chrome's detected favicon URL first, then fallback to direct /favicon.ico
+    const faviconUrl = tab.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
+    const faviconFallback = domain && !tab.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=16` : '';
+    const onerrorHandler = faviconFallback
+      ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
+      : `onerror="this.style.display='none'"`;
     return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" title="${safeTitle}">
-      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" onerror="this.style.display='none'">` : ''}
+      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" ${onerrorHandler}>` : ''}
       <span class="chip-text">${label}</span>${dupeTag}
       <div class="chip-actions">
         <button class="chip-action chip-save" data-action="defer-single-tab" data-tab-url="${safeUrl}" data-tab-title="${safeTitle}" title="Save for later">
@@ -848,9 +958,14 @@ function renderDomainCard(group) {
     const safeTitle = label.replace(/"/g, '&quot;');
     let domain = '';
     try { domain = new URL(tab.url).hostname; } catch {}
-    const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=16` : '';
+    // Use Chrome's detected favicon URL first, then fallback to direct /favicon.ico
+    const faviconUrl = tab.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
+    const faviconFallback = domain && !tab.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=16` : '';
+    const onerrorHandler = faviconFallback
+      ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
+      : `onerror="this.style.display='none'"`;
     return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" title="${safeTitle}">
-      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" onerror="this.style.display='none'">` : ''}
+      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" ${onerrorHandler}>` : ''}
       <span class="chip-text">${label}</span>${dupeTag}
       <div class="chip-actions">
         <button class="chip-action chip-save" data-action="defer-single-tab" data-tab-url="${safeUrl}" data-tab-title="${safeTitle}" title="Save for later">
@@ -961,45 +1076,65 @@ async function renderDeferredColumn() {
  * renderDeferredItem(item)
  *
  * Builds HTML for one active checklist item: checkbox, title link,
- * domain, time ago, dismiss button.
+ * domain, time ago, dismiss button, and edit button.
  */
 function renderDeferredItem(item) {
   let domain = '';
   try { domain = new URL(item.url).hostname.replace(/^www\./, ''); } catch {}
-  const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=16`;
+  // Use saved favicon URL first (from Chrome when tab was open), then fallback
+  const faviconUrl = item.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
+  const faviconFallback = domain && !item.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=16` : '';
+  const onerrorHandler = faviconFallback
+    ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
+    : `onerror="this.style.display='none'"`;
   const ago = timeAgo(item.savedAt);
+  const descriptionHtml = item.description ? `<div class="deferred-description">${item.description.replace(/"/g, '&quot;')}</div>` : '';
 
   return `
     <div class="deferred-item" data-deferred-id="${item.id}">
       <input type="checkbox" class="deferred-checkbox" data-action="check-deferred" data-deferred-id="${item.id}">
       <div class="deferred-info">
         <a href="${item.url}" target="_blank" rel="noopener" class="deferred-title" title="${(item.title || '').replace(/"/g, '&quot;')}">
-          <img src="${faviconUrl}" alt="" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px" onerror="this.style.display='none'">${item.title || item.url}
+          <img src="${faviconUrl}" alt="" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px" ${onerrorHandler}>${item.title || item.url}
         </a>
+        ${descriptionHtml}
         <div class="deferred-meta">
           <span>${domain}</span>
           <span>${ago}</span>
         </div>
       </div>
-      <button class="deferred-dismiss" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Dismiss">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-      </button>
+      <div class="deferred-actions">
+        <button class="deferred-edit" data-action="edit-deferred" data-deferred-id="${item.id}" title="Edit">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.5 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
+        </button>
+        <button class="deferred-dismiss" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Dismiss">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
     </div>`;
 }
 
 /**
  * renderArchiveItem(item)
  *
- * Builds HTML for one completed/archived item (simpler: just title + date).
+ * Builds HTML for one completed/archived item: title, date, and edit button.
  */
 function renderArchiveItem(item) {
   const ago = item.completedAt ? timeAgo(item.completedAt) : timeAgo(item.savedAt);
+  const descriptionHtml = item.description ? `<div class="archive-item-description">${item.description.replace(/"/g, '&quot;')}</div>` : '';
+
   return `
     <div class="archive-item">
-      <a href="${item.url}" target="_blank" rel="noopener" class="archive-item-title" title="${(item.title || '').replace(/"/g, '&quot;')}">
-        ${item.title || item.url}
-      </a>
-      <span class="archive-item-date">${ago}</span>
+      <div class="archive-item-content">
+        <a href="${item.url}" target="_blank" rel="noopener" class="archive-item-title" title="${(item.title || '').replace(/"/g, '&quot;')}">
+          ${item.title || item.url}
+        </a>
+        ${descriptionHtml}
+        <span class="archive-item-date">${ago}</span>
+      </div>
+      <button class="archive-item-edit" data-action="edit-deferred" data-deferred-id="${item.id}" title="Edit">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
+      </button>
     </div>`;
 }
 
@@ -1271,9 +1406,14 @@ document.addEventListener('click', async (e) => {
     const tabTitle = actionEl.dataset.tabTitle || tabUrl;
     if (!tabUrl) return;
 
+    // Get the tab's favicon URL before closing
+    const allTabs = await chrome.tabs.query({});
+    const match   = allTabs.find(t => t.url === tabUrl);
+    const favIconUrl = match?.favIconUrl || null;
+
     // Save to chrome.storage.local
     try {
-      await saveTabForLater({ url: tabUrl, title: tabTitle });
+      await saveTabForLater({ url: tabUrl, title: tabTitle, favIconUrl });
     } catch (err) {
       console.error('[tab-out] Failed to save tab:', err);
       showToast('Failed to save tab');
@@ -1281,8 +1421,6 @@ document.addEventListener('click', async (e) => {
     }
 
     // Close the tab in Chrome
-    const allTabs = await chrome.tabs.query({});
-    const match   = allTabs.find(t => t.url === tabUrl);
     if (match) await chrome.tabs.remove(match.id);
     await fetchOpenTabs();
 
@@ -1337,6 +1475,25 @@ document.addEventListener('click', async (e) => {
         renderDeferredColumn();
       }, 300);
     }
+    return;
+  }
+
+  // ---- Edit a saved tab (opens modal) ----
+  if (action === 'edit-deferred') {
+    const id = actionEl.dataset.deferredId;
+    if (id) await openEditModal(id);
+    return;
+  }
+
+  // ---- Cancel edit modal ----
+  if (action === 'cancel-edit') {
+    closeEditModal();
+    return;
+  }
+
+  // ---- Save edit modal ----
+  if (action === 'save-edit') {
+    await saveEditModal();
     return;
   }
 
@@ -1472,6 +1629,30 @@ document.addEventListener('input', async (e) => {
       || '<div style="font-size:12px;color:var(--muted);padding:8px 0">No results</div>';
   } catch (err) {
     console.warn('[tab-out] Archive search failed:', err);
+  }
+});
+
+
+/* ----------------------------------------------------------------
+   EDIT MODAL — Keyboard shortcuts
+   ---------------------------------------------------------------- */
+
+document.addEventListener('keydown', (e) => {
+  const modal = document.getElementById('editModal');
+  if (modal.style.display !== 'flex') return;
+
+  // Escape to cancel
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeEditModal();
+    return;
+  }
+
+  // Cmd/Ctrl + Enter to save
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    e.preventDefault();
+    saveEditModal();
+    return;
   }
 });
 

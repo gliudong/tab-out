@@ -125,6 +125,40 @@
   <span id="toastText"></span>
 </div>
 
+<!-- ================================================================
+     EDIT MODAL — for editing saved item title and description
+     Hidden by default via CSS (display:none)
+     ================================================================ -->
+<div class="edit-modal" id="editModal">
+  <div class="edit-modal-backdrop" data-action="cancel-edit"></div>
+  <div class="edit-modal-content">
+    <div class="edit-modal-header">
+      <h3>Edit saved item</h3>
+      <button class="edit-modal-close" data-action="cancel-edit">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="edit-modal-body">
+      <input type="hidden" id="editTabId">
+      <div class="edit-form-field">
+        <label for="editTitle">Title</label>
+        <input type="text" id="editTitle" class="edit-input" placeholder="Enter title...">
+      </div>
+      <div class="edit-form-field">
+        <label for="editDescription">Description</label>
+        <textarea id="editDescription" class="edit-textarea" rows="4" placeholder="Add a description (optional)..."></textarea>
+      </div>
+      <div class="edit-meta-info" id="editMetaInfo"></div>
+    </div>
+    <div class="edit-modal-footer">
+      <button class="edit-btn edit-btn-cancel" data-action="cancel-edit">Cancel</button>
+      <button class="edit-btn edit-btn-save" data-action="save-edit">Save changes</button>
+    </div>
+  </div>
+</div>
+
 <!-- Personal config (gitignored) — defines LOCAL_LANDING_PAGE_PATTERNS etc. -->
 <!-- If the file doesn't exist, that's fine — app.js uses sensible defaults. -->
 <script src="config.local.js" onerror="/* no personal config, that's fine */"></script>
