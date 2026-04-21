@@ -548,6 +548,97 @@ function closeEditModal() {
 }
 
 /**
+ * openAddModal()
+ *
+ * Opens the add new item modal with empty fields.
+ */
+function openAddModal() {
+  const modal = document.getElementById('addModal');
+  const urlInput = document.getElementById('addUrl');
+  const titleInput = document.getElementById('addTitle');
+  const descInput = document.getElementById('addDescription');
+
+  // Clear all fields
+  urlInput.value = '';
+  titleInput.value = '';
+  descInput.value = '';
+
+  // Show the modal
+  modal.style.display = 'flex';
+  urlInput.focus();
+}
+
+/**
+ * closeAddModal()
+ *
+ * Closes the add modal and resets the form.
+ */
+function closeAddModal() {
+  const modal = document.getElementById('addModal');
+  modal.style.display = 'none';
+
+  // Clear form fields
+  document.getElementById('addUrl').value = '';
+  document.getElementById('addTitle').value = '';
+  document.getElementById('addDescription').value = '';
+}
+
+/**
+ * addNewSavedItem()
+ *
+ * Saves a new item to the saved for later list from the add modal.
+ */
+async function addNewSavedItem() {
+  const urlInput = document.getElementById('addUrl');
+  const titleInput = document.getElementById('addTitle');
+  const descInput = document.getElementById('addDescription');
+
+  const url = urlInput.value.trim();
+  const title = titleInput.value.trim();
+  const description = descInput.value.trim();
+
+  // URL is required
+  if (!url) {
+    showToast('Please enter a URL');
+    urlInput.focus();
+    return;
+  }
+
+  // Get favicon URL using Google's favicon service
+  let favIconUrl = '';
+  try {
+    const urlObj = new URL(url);
+    favIconUrl = `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64`;
+  } catch {
+    // If URL parsing fails, use a default favicon
+    favIconUrl = `https://www.google.com/s2/favicons?domain=example.com&sz=64`;
+  }
+
+  // Create the new saved item
+  const { deferred = [] } = await chrome.storage.local.get('deferred');
+  const newItem = {
+    id: Date.now().toString(),
+    url: url,
+    title: title || url, // Use URL as fallback title
+    description: description,
+    favIconUrl: favIconUrl,
+    savedAt: new Date().toISOString(),
+    completed: false,
+    dismissed: false
+  };
+
+  deferred.push(newItem);
+  await chrome.storage.local.set({ deferred });
+
+  // Close modal and show toast
+  closeAddModal();
+  showToast('Added to saved for later');
+
+  // Re-render the deferred column
+  await renderDeferredColumn();
+}
+
+/**
  * saveEditModal()
  *
  * Saves the edited title and description to chrome.storage.local.
@@ -1494,6 +1585,24 @@ document.addEventListener('click', async (e) => {
   // ---- Save edit modal ----
   if (action === 'save-edit') {
     await saveEditModal();
+    return;
+  }
+
+  // ---- Open add new item modal ----
+  if (action === 'open-add-modal') {
+    openAddModal();
+    return;
+  }
+
+  // ---- Cancel add modal ----
+  if (action === 'cancel-add') {
+    closeAddModal();
+    return;
+  }
+
+  // ---- Save add modal ----
+  if (action === 'save-add') {
+    await addNewSavedItem();
     return;
   }
 

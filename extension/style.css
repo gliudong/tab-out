@@ -216,6 +216,35 @@ header {
   white-space: nowrap;
 }
 
+/* Add item button in Saved for later header */
+.add-item-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: none;
+  border: 1px solid var(--warm-gray);
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.add-item-btn:hover {
+  background: var(--card-bg);
+  border-color: var(--accent-amber);
+  color: var(--accent-amber);
+  transform: scale(1.05);
+}
+
+.add-item-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* ---- Mission Cards ---- */
 .missions {
   columns: 280px;

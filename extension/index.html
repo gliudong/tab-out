@@ -70,6 +70,11 @@
         <h2>Saved for later</h2>
         <div class="section-line"></div>
         <div class="section-count" id="deferredCount"></div>
+        <button class="add-item-btn" id="addItemBtn" data-action="open-add-modal" title="Add new item">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </button>
       </div>
 
       <!-- Active checklist items — injected by renderDeferredList() in app.js -->
@@ -155,6 +160,42 @@
     <div class="edit-modal-footer">
       <button class="edit-btn edit-btn-cancel" data-action="cancel-edit">Cancel</button>
       <button class="edit-btn edit-btn-save" data-action="save-edit">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     ADD NEW ITEM MODAL — for manually adding saved items
+     Hidden by default via CSS (display:none)
+     ================================================================ -->
+<div class="edit-modal" id="addModal">
+  <div class="edit-modal-backdrop" data-action="cancel-add"></div>
+  <div class="edit-modal-content">
+    <div class="edit-modal-header">
+      <h3>Add new item</h3>
+      <button class="edit-modal-close" data-action="cancel-add">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="edit-modal-body">
+      <div class="edit-form-field">
+        <label for="addUrl">URL *</label>
+        <input type="url" id="addUrl" class="edit-input" placeholder="https://example.com" required>
+      </div>
+      <div class="edit-form-field">
+        <label for="addTitle">Title</label>
+        <input type="text" id="addTitle" class="edit-input" placeholder="Enter title...">
+      </div>
+      <div class="edit-form-field">
+        <label for="addDescription">Description</label>
+        <textarea id="addDescription" class="edit-textarea" rows="4" placeholder="Add a description (optional)..."></textarea>
+      </div>
+    </div>
+    <div class="edit-modal-footer">
+      <button class="edit-btn edit-btn-cancel" data-action="cancel-add">Cancel</button>
+      <button class="edit-btn edit-btn-save" id="addSaveBtn" data-action="save-add">Save</button>
     </div>
   </div>
 </div>
