@@ -996,6 +996,59 @@ header {
   color: var(--status-abandoned);
 }
 
+/* ----------------------------------------------------------------
+   PHASE 2: DRAG HANDLE, CHECKBOX, QUICK ACTIONS
+   ---------------------------------------------------------------- */
+
+/* ---- Drag handle ---- */
+.drag-handle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 0.2s ease;
+  border-radius: 4px;
+  z-index: 2;
+}
+
+.drag-handle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mission-card:hover .drag-handle {
+  opacity: 0.4;
+}
+
+.drag-handle:hover {
+  opacity: 1 !important;
+  background: rgba(154, 145, 138, 0.1);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+/* ---- Drag and drop visual feedback ---- */
+.mission-card.dragging {
+  opacity: 0.5;
+  transform: scale(0.98);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  z-index: 10;
+}
+
+.mission-card.drag-over {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 2px rgba(200, 113, 58, 0.2);
+}
+
 /* ---- Toast notification ---- */
 .toast {
   position: fixed;

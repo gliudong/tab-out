@@ -10,8 +10,9 @@ All notable changes to the Tab Out Chrome extension.
 - **Left Filter Strip** - Quick filter buttons for All, Homepages, Saved, and Duplicates
 - **Search Bar** - Real-time tab filtering with keyboard shortcut (`/` to focus)
 - **Collapsible Sidebar** - Drag-to-resize "Saved for Later" panel with collapse/expand functionality
+- **Drag-and-Drop Reordering** - Drag domain cards to reorder them, with visual feedback
+- **State Persistence** - Sidebar collapse state, width, and domain card order saved across sessions
 - **Responsive Design** - Improved mobile layout with horizontal filter strip and stacked sidebar
-- **State Persistence** - Sidebar collapse state and width saved across sessions
 
 ### Fixed
 - Content Security Policy (CSP) violation - Removed inline event handlers from favicons

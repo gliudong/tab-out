@@ -1088,7 +1088,18 @@ function renderDomainCard(group) {
          data-domain-id="${stableId}"
          data-domain="${group.domain}"
          data-label="${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}"
-         data-tab-count="${tabCount}">
+         data-tab-count="${tabCount}"
+         draggable="true">
+      <div class="drag-handle" title="Drag to reorder">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+          <circle cx="9" cy="6" r="1.5" />
+          <circle cx="15" cy="6" r="1.5" />
+          <circle cx="9" cy="12" r="1.5" />
+          <circle cx="15" cy="12" r="1.5" />
+          <circle cx="9" cy="18" r="1.5" />
+          <circle cx="15" cy="18" r="1.5" />
+        </svg>
+      </div>
       <div class="status-bar"></div>
       <div class="mission-content">
         <div class="mission-top">
@@ -1261,6 +1272,12 @@ async function renderStaticDashboard() {
   const realTabs = getRealTabs();
 
   // --- Group tabs by domain ---
+
+  // --- Load saved domain order (Phase 2) ---
+  // This must be called before rendering so cards appear in saved order
+  loadDomainOrder();
+
+  // Landing pages (Gmail inbox, Twitter home, etc.) get their own special group
   // Landing pages (Gmail inbox, Twitter home, etc.) get their own special group
   // so they can be closed together without affecting content tabs on the same domain.
   const LANDING_PAGE_PATTERNS = [
@@ -1695,6 +1712,179 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initializePhase1Features);
 } else {
   initializePhase1Features();
+}
+
+/* ----------------------------------------------------------------
+   PHASE 2 FEATURES: Drag-and-Drop Card Reordering
+   ---------------------------------------------------------------- */
+
+let draggedCard = null;
+let draggedOverCard = null;
+
+// ---- Setup drag-and-drop for domain cards ----
+function setupDragAndDrop() {
+  // We'll use event delegation to handle drag events on dynamically added cards
+  document.addEventListener('dragstart', handleDragStart);
+  document.addEventListener('dragend', handleDragEnd);
+  document.addEventListener('dragover', handleDragOver);
+  document.addEventListener('dragleave', handleDragLeave);
+  document.addEventListener('drop', handleDrop);
+}
+
+function handleDragStart(e) {
+  const card = e.target.closest('.mission-card.domain-card');
+  if (!card) return;
+
+  draggedCard = card;
+  card.classList.add('dragging');
+
+  // Set drag data
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/html', card.outerHTML);
+
+  // Create a custom drag image (optional)
+}
+
+function handleDragEnd(e) {
+  if (draggedCard) {
+    draggedCard.classList.remove('dragging');
+    draggedCard = null;
+  }
+
+  if (draggedOverCard) {
+    draggedOverCard.classList.remove('drag-over');
+    draggedOverCard = null;
+  }
+}
+
+function handleDragOver(e) {
+  e.preventDefault(); // Necessary to allow dropping
+  e.dataTransfer.dropEffect = 'move';
+
+  const card = e.target.closest('.mission-card.domain-card');
+  if (!card || card === draggedCard) return;
+
+  draggedOverCard = card;
+  card.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  const card = e.target.closest('.mission-card.domain-card');
+  if (card && card === draggedOverCard) {
+    card.classList.remove('drag-over');
+  }
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+
+  const card = e.target.closest('.mission-card.domain-card');
+  if (!card || !draggedCard || card === draggedCard) return;
+
+  // Get the container
+  const container = draggedCard.parentNode;
+  if (!container) return;
+
+  // Get all cards in the container
+  const cards = Array.from(container.querySelectorAll('.mission-card.domain-card'));
+  const draggedIndex = cards.indexOf(draggedCard);
+  const dropIndex = cards.indexOf(card);
+
+  if (draggedIndex === -1 || dropIndex === -1) return;
+
+  // Reorder the cards in the DOM
+  if (draggedIndex < dropIndex) {
+    // Dragging down: insert after the drop target
+    card.after(draggedCard);
+  } else {
+    // Dragging up: insert before the drop target
+    card.before(draggedCard);
+  }
+
+  // Update the domainGroups array to match the new order
+  updateDomainGroupsOrder();
+
+  // Clean up
+  card.classList.remove('drag-over');
+  draggedCard.classList.remove('dragging');
+  draggedCard = null;
+  draggedOverCard = null;
+}
+
+function updateDomainGroupsOrder() {
+  // Get the new order from the DOM
+  const cards = document.querySelectorAll('#openTabsMissions .mission-card.domain-card');
+  const newOrder = [];
+
+  cards.forEach(card => {
+    const domainId = card.dataset.domain;
+    const group = domainGroups.find(g => {
+      return 'domain-' + g.domain.replace(/[^a-z0-9]/g, '-') === domainId;
+    });
+    if (group) {
+      newOrder.push(group);
+    }
+  });
+
+  // Update the global domainGroups array
+  if (newOrder.length === domainGroups.length) {
+    domainGroups.length = 0;
+    domainGroups.push(...newOrder);
+
+    // Save the order to localStorage for persistence
+    try {
+      const orderMap = newOrder.map(g => g.domain);
+      localStorage.setItem('tabout-domain-order', JSON.stringify(orderMap));
+    } catch (err) {
+      console.warn('[tab-out] Could not save domain order:', err);
+    }
+  }
+}
+
+// Load saved domain order from localStorage
+function loadDomainOrder() {
+  try {
+    const saved = localStorage.getItem('tabout-domain-order');
+    if (saved) {
+      const orderMap = JSON.parse(saved);
+      if (Array.isArray(orderMap) && orderMap.length > 0) {
+        // Reorder domainGroups based on saved order
+        const reordered = [];
+        const remaining = [...domainGroups];
+
+        // First, add items in the saved order
+        orderMap.forEach(domain => {
+          const idx = remaining.findIndex(g => g.domain === domain);
+          if (idx !== -1) {
+            reordered.push(remaining[idx]);
+            remaining.splice(idx, 1);
+          }
+        });
+
+        // Then add any remaining items (new domains since last save)
+        reordered.push(...remaining);
+
+        if (reordered.length === domainGroups.length) {
+          domainGroups.length = 0;
+          domainGroups.push(...reordered);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[tab-out] Could not load domain order:', err);
+  }
+}
+
+// ---- Initialize Phase 2 features ----
+function initializePhase2Features() {
+  setupDragAndDrop();
+}
+
+// Call Phase 2 initialization when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializePhase2Features);
+} else {
+  initializePhase2Features();
 }
 
 /* ----------------------------------------------------------------
