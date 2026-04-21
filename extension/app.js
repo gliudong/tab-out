@@ -969,9 +969,9 @@ function buildOverflowChips(hiddenTabs, urlCounts = {}) {
     const onerrorHandler = faviconFallback
       ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
       : `onerror="this.style.display='none'"`;
-    return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" title="${safeTitle}">
-      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" ${onerrorHandler}>` : ''}
-      <span class="chip-text">${label}</span>${dupeTag}
+    return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" data-url="${tab.url}" title="${safeTitle}">
+      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" data-fallback="${faviconFallback}" alt="">` : ''}
+      <span class="chip-text tab-title">${label}</span>${dupeTag}
       <div class="chip-actions">
         <button class="chip-action chip-save" data-action="defer-single-tab" data-tab-url="${safeUrl}" data-tab-title="${safeTitle}" title="Save for later">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
@@ -1055,9 +1055,9 @@ function renderDomainCard(group) {
     const onerrorHandler = faviconFallback
       ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
       : `onerror="this.style.display='none'"`;
-    return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" title="${safeTitle}">
-      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" alt="" ${onerrorHandler}>` : ''}
-      <span class="chip-text">${label}</span>${dupeTag}
+    return `<div class="page-chip clickable${chipClass}" data-action="focus-tab" data-tab-url="${safeUrl}" data-url="${tab.url}" title="${safeTitle}">
+      ${faviconUrl ? `<img class="chip-favicon" src="${faviconUrl}" data-fallback="${faviconFallback}" alt="">` : ''}
+      <span class="chip-text tab-title">${label}</span>${dupeTag}
       <div class="chip-actions">
         <button class="chip-action chip-save" data-action="defer-single-tab" data-tab-url="${safeUrl}" data-tab-title="${safeTitle}" title="Save for later">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>
@@ -1084,7 +1084,11 @@ function renderDomainCard(group) {
   }
 
   return `
-    <div class="mission-card domain-card ${hasDupes ? 'has-amber-bar' : 'has-neutral-bar'}" data-domain-id="${stableId}">
+    <div class="mission-card domain-card ${hasDupes ? 'has-amber-bar' : 'has-neutral-bar'}"
+         data-domain-id="${stableId}"
+         data-domain="${group.domain}"
+         data-label="${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}"
+         data-tab-count="${tabCount}">
       <div class="status-bar"></div>
       <div class="mission-content">
         <div class="mission-top">
@@ -1096,7 +1100,7 @@ function renderDomainCard(group) {
         <div class="actions">${actionsHtml}</div>
       </div>
       <div class="mission-meta">
-        <div class="mission-page-count">${tabCount}</div>
+        <div class="mission-page-count tab-count">${tabCount}</div>
         <div class="mission-page-label">tabs</div>
       </div>
     </div>`;
@@ -1400,6 +1404,300 @@ async function renderDashboard() {
 
 
 /* ----------------------------------------------------------------
+   PHASE 1 FEATURES: Filter Strip, Search, Collapsible Sidebar
+   ---------------------------------------------------------------- */
+
+// ---- Current filter state ----
+let currentFilter = 'all';
+let searchQuery = '';
+
+// ---- Filter strip functionality ----
+function setupFilterStrip() {
+  const filterButtons = document.querySelectorAll('.filter-btn');
+  const filterStrip = document.getElementById('filterStrip');
+
+  // Filter button clicks
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.filter;
+
+      // Toggle filter: if clicking active filter, reset to 'all'
+      if (currentFilter === filter) {
+        currentFilter = 'all';
+        filterButtons.forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-filter="all"]')?.classList.add('active');
+      } else {
+        currentFilter = filter;
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+
+      // Re-render dashboard with filter applied
+      renderDashboard();
+    });
+  });
+}
+
+// ---- Search bar functionality ----
+function setupSearchBar() {
+  const searchInput = document.getElementById('searchInput');
+  const searchBar = document.getElementById('searchBar');
+
+  if (!searchInput || !searchBar) return;
+
+  // Handle input changes
+  searchInput.addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+
+    if (searchQuery === '') {
+      searchBar.classList.remove('has-query');
+    } else {
+      searchBar.classList.add('has-query');
+    }
+
+    // Re-render with search applied
+    renderDashboard();
+  });
+
+  // Clear search on Escape key
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      searchInput.value = '';
+      searchQuery = '';
+      searchBar.classList.remove('has-query');
+      searchInput.blur();
+      renderDashboard();
+    }
+  });
+
+  // Focus search on "/" keypress (when not in an input field)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+}
+
+// ---- Sidebar collapse/expand functionality ----
+function setupSidebarCollapse() {
+  const deferredColumn = document.getElementById('deferredColumn');
+  const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+  const sidebarExpandBtn = document.getElementById('sidebarExpandBtn');
+  const sidebarResizeHandle = document.getElementById('sidebarResizeHandle');
+
+  // Helper function to update expand button visibility
+  const updateExpandButton = () => {
+    if (!sidebarExpandBtn) return;
+    // Only show expand button if sidebar exists, is visible, and is collapsed
+    const isSidebarVisible = deferredColumn && deferredColumn.style.display !== 'none';
+    const isCollapsed = deferredColumn && deferredColumn.classList.contains('collapsed');
+
+    if (isSidebarVisible && isCollapsed) {
+      sidebarExpandBtn.style.display = 'flex';
+    } else {
+      sidebarExpandBtn.style.display = 'none';
+    }
+  };
+
+  // Collapse button in sidebar header
+  if (sidebarCollapseBtn) {
+    sidebarCollapseBtn.addEventListener('click', () => {
+      deferredColumn.classList.add('collapsed');
+      sidebarCollapseBtn.classList.add('expanded');
+      localStorage.setItem('tabout_sidebar_collapsed', 'true');
+      updateExpandButton();
+    });
+  }
+
+  // Expand button (shown when collapsed)
+  if (sidebarExpandBtn) {
+    sidebarExpandBtn.addEventListener('click', () => {
+      deferredColumn.classList.remove('collapsed');
+      if (sidebarCollapseBtn) sidebarCollapseBtn.classList.remove('expanded');
+      localStorage.setItem('tabout_sidebar_collapsed', 'false');
+      updateExpandButton();
+    });
+  }
+
+  // Double-click resize handle to collapse/expand
+  if (sidebarResizeHandle) {
+    sidebarResizeHandle.addEventListener('dblclick', () => {
+      if (deferredColumn.classList.contains('collapsed')) {
+        deferredColumn.classList.remove('collapsed');
+        if (sidebarCollapseBtn) sidebarCollapseBtn.classList.remove('expanded');
+        localStorage.setItem('tabout_sidebar_collapsed', 'false');
+      } else {
+        deferredColumn.classList.add('collapsed');
+        if (sidebarCollapseBtn) sidebarCollapseBtn.classList.add('expanded');
+        localStorage.setItem('tabout_sidebar_collapsed', 'true');
+      }
+      updateExpandButton();
+    });
+  }
+
+  // Restore saved state
+  const savedCollapsed = localStorage.getItem('tabout_sidebar_collapsed');
+  if (savedCollapsed === 'true') {
+    deferredColumn.classList.add('collapsed');
+    if (sidebarCollapseBtn) sidebarCollapseBtn.classList.add('expanded');
+  }
+
+  // Initial update
+  updateExpandButton();
+
+  // Watch for sidebar visibility changes (when saved items are added/removed)
+  if (deferredColumn) {
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
+          updateExpandButton();
+        } else if (mutation.type === 'childList') {
+          updateExpandButton();
+        }
+      });
+    });
+
+    observer.observe(deferredColumn, {
+      attributes: true,
+      attributeFilter: ['style', 'class'],
+      childList: true
+    });
+  }
+}
+
+// ---- Sidebar resize functionality ----
+function setupSidebarResize() {
+  const deferredColumn = document.getElementById('deferredColumn');
+  const resizeHandle = document.getElementById('sidebarResizeHandle');
+
+  if (!resizeHandle || !deferredColumn) return;
+
+  let isResizing = false;
+  let startX = 0;
+  let startWidth = 0;
+
+  resizeHandle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    startX = e.clientX;
+    startWidth = deferredColumn.offsetWidth;
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const deltaX = startX - e.clientX;
+    const newWidth = Math.max(200, Math.min(500, startWidth + deltaX));
+    deferredColumn.style.width = `${newWidth}px`;
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isResizing) {
+      isResizing = false;
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      const savedWidth = deferredColumn.style.width;
+      localStorage.setItem('tabout_sidebar_width', savedWidth);
+    }
+  });
+
+  // Restore saved width
+  const savedWidth = localStorage.getItem('tabout_sidebar_width');
+  if (savedWidth) {
+    deferredColumn.style.width = savedWidth;
+  }
+}
+
+// ---- Hook into original renderStaticDashboard to apply filters ----
+const originalRenderStaticDashboard = renderStaticDashboard;
+renderStaticDashboard = async function() {
+  // Call original to populate domainGroups global variable
+  await originalRenderStaticDashboard();
+
+  // Now apply filters and search to the rendered domain cards
+  const openTabsMissionsEl = document.getElementById('openTabsMissions');
+  if (!openTabsMissionsEl) return;
+
+  // Get all rendered domain cards
+  const domainCards = openTabsMissionsEl.querySelectorAll('.mission-card');
+
+  // Apply filters
+  domainCards.forEach(card => {
+    const cardDomain = card.dataset.domain;
+    const cardLabel = card.querySelector('.mission-name')?.textContent;
+    const tabCount = parseInt(card.querySelector('.tab-count')?.textContent || '0');
+
+    let shouldShow = true;
+
+    // Apply current filter
+    if (currentFilter === 'homepages') {
+      shouldShow = cardLabel === 'Homepages';
+    } else if (currentFilter === 'duplicates') {
+      shouldShow = tabCount > 1;
+    } else if (currentFilter === 'saved') {
+      // Check if any tabs in this domain are saved
+      const deferred = JSON.parse(localStorage.getItem('tabout_deferred') || '{}');
+      const savedUrls = new Set((deferred.items || []).map(item => item.url));
+      const cardTabs = card.querySelectorAll('.tab-chip');
+      shouldShow = Array.from(cardTabs).some(tab => {
+        const tabUrl = tab.dataset.url;
+        return savedUrls.has(tabUrl);
+      });
+    }
+
+    // Apply search filter
+    if (shouldShow && searchQuery) {
+      const cardTabs = card.querySelectorAll('.tab-chip');
+      const matchingTabs = Array.from(cardTabs).filter(tab => {
+        const tabTitle = tab.querySelector('.tab-title')?.textContent.toLowerCase() || '';
+        const tabUrl = tab.dataset.url?.toLowerCase() || '';
+        return tabTitle.includes(searchQuery) || tabUrl.includes(searchQuery);
+      });
+
+      if (matchingTabs.length === 0) {
+        shouldShow = false;
+      } else {
+        // Hide non-matching tabs within the card
+        cardTabs.forEach(tab => {
+          const tabTitle = tab.querySelector('.tab-title')?.textContent.toLowerCase() || '';
+          const tabUrl = tab.dataset.url?.toLowerCase() || '';
+          const matches = tabTitle.includes(searchQuery) || tabUrl.includes(searchQuery);
+          tab.style.display = matches ? '' : 'none';
+        });
+      }
+    }
+
+    // Show or hide the card
+    card.style.display = shouldShow ? '' : 'none';
+  });
+
+  // Update section count to reflect visible cards
+  const visibleCount = Array.from(domainCards).filter(card => card.style.display !== 'none').length;
+  const openTabsSectionCount = document.getElementById('openTabsSectionCount');
+  if (openTabsSectionCount && visibleCount >= 0) {
+    const realTabs = getRealTabs();
+    openTabsSectionCount.innerHTML = `${visibleCount} domain${visibleCount !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} tabs</button>`;
+  }
+};
+
+// ---- Initialize Phase 1 features ----
+function initializePhase1Features() {
+  setupFilterStrip();
+  setupSearchBar();
+  setupSidebarCollapse();
+  setupSidebarResize();
+}
+
+// Call initialization when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializePhase1Features);
+} else {
+  initializePhase1Features();
+}
+
+/* ----------------------------------------------------------------
    EVENT HANDLERS — using event delegation
 
    One listener on document handles ALL button clicks.
@@ -1698,6 +1996,16 @@ document.addEventListener('click', async (e) => {
     return;
   }
 });
+
+// ---- Favicon fallback handling (replaces inline onerror) ----
+document.addEventListener('error', (e) => {
+  if (e.target.classList.contains('chip-favicon') && e.target.hasAttribute('data-fallback')) {
+    e.target.src = e.target.getAttribute('data-fallback');
+    e.target.addEventListener('error', () => {
+      e.target.style.display = 'none';
+    }, { once: true });
+  }
+}, true); // Use capture phase to catch img errors before they bubble
 
 // ---- Archive toggle — expand/collapse the archive section ----
 document.addEventListener('click', (e) => {
