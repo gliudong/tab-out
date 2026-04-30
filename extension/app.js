@@ -1230,7 +1230,7 @@ function renderArchiveItem(item) {
   const descriptionHtml = item.description ? `<div class="archive-item-description">${item.description.replace(/"/g, '&quot;')}</div>` : '';
 
   return `
-    <div class="archive-item">
+    <div class="archive-item" data-deferred-id="${item.id}">
       <div class="archive-item-content">
         <a href="${item.url}" target="_blank" rel="noopener" class="archive-item-title" title="${(item.title || '').replace(/"/g, '&quot;')}">
           ${item.title || item.url}
@@ -1238,9 +1238,14 @@ function renderArchiveItem(item) {
         ${descriptionHtml}
         <span class="archive-item-date">${ago}</span>
       </div>
-      <button class="archive-item-edit" data-action="edit-deferred" data-deferred-id="${item.id}" title="Edit">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
-      </button>
+      <div class="archive-item-actions">
+        <button class="archive-item-edit" data-action="edit-deferred" data-deferred-id="${item.id}" title="Edit">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" /></svg>
+        </button>
+        <button class="archive-item-dismiss" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Dismiss">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
     </div>`;
 }
 
@@ -2046,7 +2051,7 @@ document.addEventListener('click', async (e) => {
 
     await dismissSavedTab(id);
 
-    const item = actionEl.closest('.deferred-item');
+    const item = actionEl.closest('.deferred-item, .archive-item');
     if (item) {
       item.classList.add('removing');
       setTimeout(() => {

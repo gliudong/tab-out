@@ -1423,6 +1423,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 
 /* Custom checkbox */
 .deferred-checkbox {
+  display: none; /* Hidden - functionality disabled */
   appearance: none;
   -webkit-appearance: none;
   width: 18px;
@@ -1504,7 +1505,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   color: var(--muted);
   cursor: pointer;
   padding: 2px;
-  opacity: 0.3;
+  opacity: 0;
   transition: opacity 0.15s, color 0.15s;
   flex-shrink: 0;
   margin-top: 1px;
@@ -1518,6 +1519,15 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 .deferred-dismiss:hover {
   opacity: 1;
   color: var(--status-abandoned);
+}
+
+/* Show actions on hover */
+.deferred-item:hover .deferred-dismiss {
+  opacity: 0.4;
+}
+
+.deferred-item:hover .deferred-dismiss:hover {
+  opacity: 1;
 }
 
 /* Slide-out animation for items being removed */
@@ -1680,6 +1690,58 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   color: var(--accent-amber);
 }
 
+/* Actions container for archive items */
+.archive-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Dismiss button for archive items */
+.archive-item-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  opacity: 0.3;
+  transition: opacity 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+
+.archive-item-dismiss svg {
+  width: 14px;
+  height: 14px;
+}
+
+.archive-item-dismiss:hover {
+  opacity: 1;
+  color: var(--status-abandoned);
+}
+
+/* Show archive actions on hover */
+.archive-item:hover .archive-item-actions {
+  opacity: 1;
+}
+
+.archive-item:hover .archive-item-dismiss,
+.archive-item:hover .archive-item-edit {
+  opacity: 0.4;
+}
+
+.archive-item:hover .archive-item-dismiss:hover,
+.archive-item:hover .archive-item-edit:hover {
+  opacity: 1;
+}
+
+/* Slide-out animation for archive items being removed */
+.archive-item.removing {
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
 /* Description in active deferred items */
 .deferred-description {
   font-size: 12px;
@@ -1698,6 +1760,13 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* Show actions on hover */
+.deferred-item:hover .deferred-actions {
+  opacity: 0.4;
 }
 
 .deferred-edit {
@@ -1706,7 +1775,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   color: var(--muted);
   cursor: pointer;
   padding: 4px;
-  opacity: 0.3;
+  opacity: 1;
   transition: opacity 0.15s, color 0.15s;
   flex-shrink: 0;
   margin-top: 1px;
