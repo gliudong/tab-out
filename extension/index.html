@@ -5,77 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tab Out</title>
 
-  <!-- Google Fonts: Newsreader (for headings/numbers) + DM Sans (for body text) -->
+  <!-- Google Fonts: DM Sans (for body text) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app-container">
+<div class="app-shell">
 
   <!-- ================================================================
-       LEFT FILTER STRIP — collapsible quick filters
+       LEFT NAVIGATION SIDEBAR — Toby Style
        ================================================================ -->
-  <aside class="filter-strip" id="filterStrip">
-    <button class="filter-strip-toggle" id="filterStripToggle" title="Toggle filters">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-      </svg>
-    </button>
-    <div class="filter-strip-content" id="filterStripContent">
-      <button class="filter-btn active" data-filter="all" title="All tabs">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+  <nav class="nav-sidebar" id="navSidebar">
+    <div class="nav-sidebar__header">
+      <div class="nav-sidebar__logo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <line x1="17" y1="17" x2="17" y2="17"/>
+          <line x1="17" y1="14" x2="17" y2="20"/>
+          <line x1="14" y1="17" x2="20" y2="17"/>
         </svg>
-        <span class="filter-label">All</span>
-      </button>
-      <button class="filter-btn" data-filter="homepages" title="Landing pages">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-        </svg>
-        <span class="filter-label">Home</span>
-      </button>
-      <button class="filter-btn" data-filter="saved" title="Saved tabs">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z" />
-        </svg>
-        <span class="filter-label">Saved</span>
-      </button>
-      <button class="filter-btn" data-filter="duplicates" title="Duplicate tabs">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
-        </svg>
-        <span class="filter-label">Dupes</span>
-      </button>
+      </div>
+      <span class="nav-sidebar__brand">Tab Out</span>
     </div>
-  </aside>
+
+    <div class="nav-sidebar__search">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" placeholder="Search tabs..." id="navSearchInput">
+    </div>
+
+    <div class="nav-sidebar__section">
+      <div class="nav-sidebar__item active" data-filter="all">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        All Tabs
+      </div>
+      <div class="nav-sidebar__item" data-filter="homepages">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        Home
+      </div>
+      <div class="nav-sidebar__item" data-filter="saved">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>
+        </svg>
+        Saved
+      </div>
+      <div class="nav-sidebar__item" data-filter="duplicates">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/>
+          <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+        </svg>
+        Duplicates
+        <span style="margin-left:auto;background:var(--color-error-bg);color:var(--color-error);font-size:10px;font-weight:600;padding:2px 6px;border-radius:9999px;">3</span>
+      </div>
+    </div>
+
+    <div class="nav-sidebar__section">
+      <div class="nav-sidebar__section-title">
+        Spaces
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </div>
+      <div class="nav-sidebar__item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        Starred Collections
+      </div>
+      <div class="nav-sidebar__item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>
+        </svg>
+        My Collections
+      </div>
+    </div>
+
+    <div class="nav-sidebar__footer">
+      <div id="greetingContainer" style="padding: var(--space-4) 0; font-size: 12px; color: var(--color-text-muted);">
+        <!-- Greeting will be injected here -->
+      </div>
+      <div class="nav-sidebar__footer-item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        FAQ
+      </div>
+      <div class="nav-sidebar__footer-item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
+        </svg>
+        Updates
+      </div>
+    </div>
+  </nav>
 
   <!-- ================================================================
-       MAIN CONTAINER — header + content
+       MAIN CONTENT AREA
        ================================================================ -->
-  <div class="main-container">
+  <main class="main-area">
+    <div class="main-container">
 
-    <!-- ================================================================
-         HEADER — greeting + search bar
-         ================================================================ -->
-    <header>
-      <div class="header-left">
-        <!-- "Good afternoon" — written by getGreeting() in app.js -->
-        <h1 id="greeting"></h1>
-        <!-- "Friday, April 4, 2026" — written by getDateDisplay() in app.js -->
-        <div class="date" id="dateDisplay"></div>
-      </div>
-      <div class="header-right">
-        <div class="search-bar" id="searchBar">
-          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-          </svg>
-          <input type="text" id="searchInput" placeholder="Search tabs... (press /)" autocomplete="off">
-          <button class="search-shortcut-hint" title="Press / to search">/</button>
+      <!-- ================================================================
+           HEADER — greeting + search bar
+           ================================================================ -->
+      <header>
+        <div class="header-left">
+          <h1 id="greeting"></h1>
+          <div class="date" id="dateDisplay"></div>
         </div>
-      </div>
-    </header>
+        <div class="header-right">
+          <div class="search-bar" id="searchBar">
+            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search tabs... (press /)" autocomplete="off">
+            <button class="search-shortcut-hint" title="Press / to search">/</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Scroll Area -->
+      <div class="content-scroll" id="contentScroll">
 
   <!-- ================================================================
        TAB OUT DUPES BANNER — appears when you have extra Tab Out tabs open
@@ -173,16 +234,33 @@
       </div>
     </footer>
 
-  </div><!-- end .main-container -->
+      </div><!-- end .content-scroll -->
+    </div><!-- end .main-container -->
+  </main><!-- end .main-area -->
 
-  <!-- Sidebar expand button (shown when collapsed) - positioned outside main-container -->
-  <button class="sidebar-expand-btn" id="sidebarExpandBtn" title="Expand sidebar" style="display:none;">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-    </svg>
-  </button>
+  <!-- ================================================================
+       RIGHT SIDEBAR — Saved items (will be populated by JS)
+       ================================================================ -->
+  <aside class="right-sidebar" id="rightSidebar" style="display:none;">
+    <div class="right-sidebar__header">
+      <div class="right-sidebar__title">
+        SAVED FOR LATER
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+          <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+        </svg>
+      </div>
+    </div>
 
-</div><!-- end .app-container -->
+    <div class="right-sidebar__empty" id="rightSidebarEmpty">
+      No saved items
+    </div>
+
+    <div id="rightSidebarContent">
+      <!-- Content injected by JS -->
+    </div>
+  </aside>
+
+</div><!-- end .app-shell -->
 
 <!-- ================================================================
      TOAST — floats above everything, used for action confirmations
