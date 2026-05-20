@@ -1,0 +1,147 @@
+/**
+ * TabOut 本地配置示例
+ *
+ * 复制此文件为 config.local.js 并根据需要自定义
+ * 配置更改后会自动生效（支持热更新）
+ */
+
+// ============================================================
+// URL语义重复检测规则（可选）
+// ============================================================
+
+/**
+ * 平台特定URL规范化规则
+ *
+ * 每个规则包含：
+ * - name: 规则名称（用于调试）
+ * - hostname: 匹配的主机名（字符串或数组，支持*通配符）
+ * - pathPattern: 可选，路径匹配正则表达式
+ * - normalize: 规范化函数，接收原始URL，返回规范化后的URL
+ *
+ * 注意：规则失败时会跳过，不会影响其他规则
+ */
+const LOCAL_URL_NORMALIZATION_RULES = [
+  // --------------------------------------------------------
+  // 京东云文档平台 - 示例规则
+  // --------------------------------------------------------
+  {
+    name: 'JD Cloud Documentation',
+    hostname: ['xingyun.jd.com'],
+    pathPattern: /\/codingRoot\//,
+    normalize: (url) => {
+      try {
+        const parsed = new URL(url);
+        const pathParts = parsed.pathname.split('/').filter(p => p);
+
+        // 找到 codingRoot 位置
+        const codingRootIdx = pathParts.indexOf('codingRoot');
+        if (codingRootIdx === -1) return url;
+
+        // 提取仓库核心路径（前3段：codingRoot/项目/文档库）
+        // 例如：codingRoot/jcloud-api-gateway/jcloud-open-api-doc
+        const corePath = pathParts.slice(0, codingRootIdx + 3).join('/');
+
+        // 移除 tree/blob 视图类型和分支名，只保留仓库
+        parsed.pathname = '/' + corePath;
+        parsed.search = '';
+        parsed.hash = '';
+        return parsed.toString();
+      } catch (e) {
+        return url; // 规则失败，返回原URL
+      }
+    }
+  },
+
+  // --------------------------------------------------------
+  // GitHub - 示例规则
+  // --------------------------------------------------------
+  {
+    name: 'GitHub',
+    hostname: ['github.com', 'www.github.com', 'gist.github.com'],
+    pathPattern: /\/[^/]+\/[^/]+\/(tree|blob|edit|raw)\//,
+    normalize: (url) => {
+      try {
+        const parsed = new URL(url);
+        const parts = parsed.pathname.split('/').filter(p => p);
+
+        // 查找 tree/blob/edit/raw 位置
+        const viewIdx = parts.findIndex(p =>
+          ['tree', 'blob', 'edit', 'raw'].includes(p)
+        );
+
+        if (viewIdx === -1) return url;
+
+        // 只保留仓库路径 (user/repo)
+        const repoPath = parts.slice(0, 2).join('/');
+        parsed.pathname = '/' + repoPath;
+        parsed.search = '';
+        return parsed.toString();
+      } catch (e) {
+        return url;
+      }
+    }
+  },
+
+  // --------------------------------------------------------
+  // GitLab - 示例规则
+  // --------------------------------------------------------
+  {
+    name: 'GitLab',
+    hostname: ['gitlab.com'],
+    pathPattern: /\/[^/]+\/[^/]+\/-\/(tree|blob|edit|raw)\//,
+    normalize: (url) => {
+      try {
+        const parsed = new URL(url);
+        const parts = parsed.pathname.split('/').filter(p => p);
+
+        // GitLab: user/repo/-/tree/branch/path
+        const dashIdx = parts.findIndex(p => p === '-');
+        if (dashIdx === -1) return url;
+
+        // 只保留到 dash 之前
+        const repoPath = parts.slice(0, dashIdx).join('/');
+        parsed.pathname = '/' + repoPath;
+        parsed.search = '';
+        return parsed.toString();
+      } catch (e) {
+        return url;
+      }
+    }
+  },
+
+  // --------------------------------------------------------
+  // 添加更多规则...
+  // --------------------------------------------------------
+  // {
+  //   name: 'Your Custom Rule',
+  //   hostname: ['example.com'],
+  //   pathPattern: /\/some\/path\//,
+  //   normalize: (url) => {
+  //     // 自定义规范化逻辑
+  //     return normalizedUrl;
+  //   }
+  // },
+];
+
+// ============================================================
+// 其他现有配置（保持不变）
+// ============================================================
+
+/**
+ * 自定义落地页模式
+ */
+const LOCAL_LANDING_PAGE_PATTERNS = [
+  // { hostname: 'example.com', pathExact: ['/'] },
+];
+
+/**
+ * 自定义分组规则
+ */
+const LOCAL_CUSTOM_GROUPS = [
+  // {
+  //   groupKey: 'my-custom-group',
+  //   groupLabel: 'My Custom Group',
+  //   hostname: 'example.com',
+  //   pathPrefix: '/blog/'
+  // },
+];

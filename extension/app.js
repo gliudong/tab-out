@@ -33,6 +33,9 @@ let openTabs = [];
  * Sets the extensionId flag so we can identify Tab Out's own pages.
  */
 async function fetchOpenTabs() {
+  // 清理规范化缓存以确保最新状态
+  URL_NORMALIZER.clearCache();
+
   try {
     const extensionId = chrome.runtime.id;
     // The new URL for this page is now index.html (not newtab.html)
@@ -156,6 +159,35 @@ async function closeDuplicateTabs(urls, keepOne = true) {
 
   for (const url of urls) {
     const matching = allTabs.filter(t => t.url === url);
+    if (keepOne) {
+      const keep = matching.find(t => t.active) || matching[0];
+      for (const tab of matching) {
+        if (tab.id !== keep.id) toClose.push(tab.id);
+      }
+    } else {
+      for (const tab of matching) toClose.push(tab.id);
+    }
+  }
+
+  if (toClose.length > 0) await chrome.tabs.remove(toClose);
+  await fetchOpenTabs();
+}
+
+/**
+ * closeSemanticDuplicateTabs(normalizedUrls, keepOne)
+ *
+ * 关闭语义重复的标签页
+ * @param {string[]} normalizedUrls - 规范化后的URL列表
+ * @param {boolean} keepOne - 是否每个URL保留一个
+ */
+async function closeSemanticDuplicateTabs(normalizedUrls, keepOne = true) {
+  const allTabs = await chrome.tabs.query({});
+  const toClose = [];
+
+  for (const normalizedUrl of normalizedUrls) {
+    // 找出所有规范化后匹配的标签
+    const matching = allTabs.filter(t => URL_NORMALIZER.normalize(t.url) === normalizedUrl);
+
     if (keepOne) {
       const keep = matching.find(t => t.active) || matching[0];
       for (const tab of matching) {
@@ -784,6 +816,149 @@ const FRIENDLY_DOMAINS = {
   'local-files':          'Local Files',
 };
 
+/**
+ * URL规范化器 - 用于语义重复检测
+ *
+ * 设计原则：
+ * 1. 基础规范化：移除跟踪参数（始终应用）
+ * 2. 平台规则：用户在config.local.js中自定义（可选）
+ * 3. 规则失败：降级到精确匹配（保守策略）
+ * 4. 冲突解决：取最激进结果（最多重复）
+ */
+const URL_NORMALIZER = {
+  // 基础忽略的查询参数（跟踪参数，始终应用）
+  baseIgnoreParams: [
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+    'ref', 'source', 'fbclid', 'gclid', 'msclkid', '_ga', '_gid',
+    'spma', 'spmd', 'scm', 'from', 'nsource'
+  ],
+
+  // 规范化缓存
+  cache: new Map(),
+
+  /**
+   * 主规范化函数
+   * @param {string} url - 原始URL
+   * @returns {string} 规范化后的URL（失败则返回原URL）
+   */
+  normalize(url) {
+    // 检查缓存
+    if (this.cache.has(url)) {
+      return this.cache.get(url);
+    }
+
+    let result = url;
+
+    // 1. 基础规范化（移除跟踪参数、片段、尾部斜杠）
+    result = this._basicNormalize(result);
+
+    // 2. 应用平台特定规则（从config.local.js加载）
+    // 规则失败时跳过，不影响基础规范化
+    if (typeof LOCAL_URL_NORMALIZATION_RULES !== 'undefined' && LOCAL_URL_NORMALIZATION_RULES.length > 0) {
+      const semanticResult = this._applyPlatformRules(result, LOCAL_URL_NORMALIZATION_RULES);
+      // 如果规则成功应用且返回了不同的结果，使用语义结果
+      if (semanticResult && semanticResult !== result) {
+        result = semanticResult;
+      }
+      // 否则：规则失败，使用基础规范化结果（已包含跟踪参数移除）
+    }
+
+    this.cache.set(url, result);
+    return result;
+  },
+
+  /**
+   * 基础规范化：始终应用的安全清理
+   * 失败时返回原URL，确保不会误判
+   */
+  _basicNormalize(url) {
+    try {
+      const parsed = new URL(url);
+
+      // 移除片段标识符
+      parsed.hash = '';
+
+      // 移除尾部斜杠
+      parsed.pathname = parsed.pathname.replace(/\/$/, '');
+
+      // 移除跟踪参数
+      const params = new URLSearchParams(parsed.search);
+      for (const param of this.baseIgnoreParams) {
+        params.delete(param);
+      }
+      parsed.search = params.toString();
+
+      // 标准化协议和主机名为小写
+      parsed.protocol = parsed.protocol.toLowerCase();
+      parsed.hostname = parsed.hostname.toLowerCase();
+
+      return parsed.toString();
+    } catch (e) {
+      // URL解析失败，返回原始URL
+      // 这确保了不会因为格式错误而产生误判
+      return url;
+    }
+  },
+
+  /**
+   * 应用平台特定规则
+   * 策略：匹配的所有规则中，取"最激进"的结果（即产生最多重复的）
+   * 规则执行失败时跳过该规则
+   */
+  _applyPlatformRules(url, rules) {
+    const candidates = [url]; // 至少包含原始URL
+
+    for (const rule of rules) {
+      try {
+        const parsed = new URL(url);
+
+        // 检查主机名匹配
+        const hostnames = Array.isArray(rule.hostname) ? rule.hostname : [rule.hostname];
+        const hostnameMatch = hostnames.some(h => {
+          if (h === '*') return true; // 通配符匹配所有
+          return parsed.hostname === h || parsed.hostname.endsWith('.' + h);
+        });
+        if (!hostnameMatch) continue;
+
+        // 检查路径模式（如果定义了）
+        if (rule.pathPattern && !rule.pathPattern.test(parsed.pathname)) {
+          continue;
+        }
+
+        // 应用规范化函数
+        const normalized = rule.normalize(url);
+        if (normalized && typeof normalized === 'string') {
+          candidates.push(normalized);
+        }
+      } catch (e) {
+        // 规则应用失败，跳过该规则
+        // 继续尝试其他规则
+        continue;
+      }
+    }
+
+    // 策略：返回最短的结果（最激进的规范化）
+    // 最短的URL意味着最多细节被移除，会产生更多重复
+    candidates.sort((a, b) => a.length - b.length);
+    return candidates[0];
+  },
+
+  /**
+   * 清除缓存
+   */
+  clearCache() {
+    this.cache.clear();
+  },
+
+  /**
+   * 重载配置（用于config.local.js热更新）
+   */
+  reloadConfig() {
+    this.clearCache();
+    // 下次normalize时会重新读取全局变量
+  }
+};
+
 function friendlyDomain(hostname) {
   if (!hostname) return '';
   if (FRIENDLY_DOMAINS[hostname]) return FRIENDLY_DOMAINS[hostname];
@@ -953,12 +1128,23 @@ function checkTabOutDupes() {
    OVERFLOW CHIPS ("+N more" expand button in domain cards)
    ---------------------------------------------------------------- */
 
-function buildOverflowChips(hiddenTabs, urlCounts = {}) {
+function buildOverflowChips(hiddenTabs, urlCounts = {}, semanticCounts = {}) {
   const hiddenChips = hiddenTabs.map(tab => {
     const label    = cleanTitle(smartTitle(stripTitleNoise(tab.title || ''), tab.url), '');
-    const count    = urlCounts[tab.url] || 1;
-    const dupeTag  = count > 1 ? ` <span class="chip-dupe-badge">(${count}x)</span>` : '';
-    const chipClass = count > 1 ? ' chip-has-dupes' : '';
+    const exactCount = urlCounts[tab.url] || 1;
+    const semanticKey = URL_NORMALIZER.normalize(tab.url);
+    const semanticCount = semanticCounts[semanticKey] || 1;
+
+    // 优先显示精确重复，其次显示语义重复
+    let dupeTag = '';
+    if (exactCount > 1) {
+      dupeTag = ` <span class="chip-dupe-badge">(${exactCount}x)</span>`;
+    } else if (semanticCount > 1) {
+      dupeTag = ` <span class="chip-dupe-badge" style="color:var(--accent-blue);">(~${semanticCount})</span>`;
+    }
+
+    const chipClass = exactCount > 1 ? ' chip-has-dupes' :
+                      semanticCount > 1 ? ' chip-has-similar' : '';
     const safeUrl   = (tab.url || '').replace(/"/g, '&quot;');
     const safeTitle = label.replace(/"/g, '&quot;');
     let domain = '';
@@ -1007,23 +1193,48 @@ function renderDomainCard(group) {
   const isLanding = group.domain === '__landing-pages__';
   const stableId  = 'domain-' + group.domain.replace(/[^a-z0-9]/g, '-');
 
-  // Count duplicates (exact URL match)
+  // Count duplicates (both exact and semantic)
   const urlCounts = {};
-  for (const tab of tabs) urlCounts[tab.url] = (urlCounts[tab.url] || 0) + 1;
-  const dupeUrls   = Object.entries(urlCounts).filter(([, c]) => c > 1);
-  const hasDupes   = dupeUrls.length > 0;
-  const totalExtras = dupeUrls.reduce((s, [, c]) => s + c - 1, 0);
+  const semanticCounts = {};
+  for (const tab of tabs) {
+    // 精确重复计数
+    urlCounts[tab.url] = (urlCounts[tab.url] || 0) + 1;
+    // 语义重复计数
+    const normalized = URL_NORMALIZER.normalize(tab.url);
+    semanticCounts[normalized] = (semanticCounts[normalized] || 0) + 1;
+  }
+
+  const exactDupes = Object.entries(urlCounts).filter(([, c]) => c > 1);
+  const semanticDupes = Object.entries(semanticCounts).filter(([, c]) => c > 1);
+  const hasExactDupes = exactDupes.length > 0;
+  const hasSemanticDupes = semanticDupes.length > 0;
+
+  // 计算总数
+  const totalExactExtras = exactDupes.reduce((s, [, c]) => s + c - 1, 0);
+  const totalSemanticExtras = semanticDupes.reduce((s, [, c]) => s + c - 1, 0);
 
   const tabBadge = `<span class="open-tabs-badge">
     ${ICONS.tabs}
     ${tabCount} tab${tabCount !== 1 ? 's' : ''} open
   </span>`;
 
-  const dupeBadge = hasDupes
-    ? `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(200,113,58,0.08);">
-        ${totalExtras} duplicate${totalExtras !== 1 ? 's' : ''}
+  // 同时显示精确重复和语义重复
+  const dupeBadges = [];
+  if (hasExactDupes) {
+    dupeBadges.push(
+      `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(200,113,58,0.08);">
+        ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}
       </span>`
-    : '';
+    );
+  }
+  if (hasSemanticDupes && totalSemanticExtras !== totalExactExtras) {
+    dupeBadges.push(
+      `<span class="open-tabs-badge" style="color:var(--accent-blue);background:rgba(59,130,246,0.08);">
+        ~${totalSemanticExtras} similar
+      </span>`
+    );
+  }
+  const dupeBadge = dupeBadges.join('');
 
   // Deduplicate for display: show each URL once, with (Nx) badge if duped
   const seen = new Set();
@@ -1042,9 +1253,20 @@ function renderDomainCard(group) {
       const parsed = new URL(tab.url);
       if (parsed.hostname === 'localhost' && parsed.port) label = `${parsed.port} ${label}`;
     } catch {}
-    const count    = urlCounts[tab.url];
-    const dupeTag  = count > 1 ? ` <span class="chip-dupe-badge">(${count}x)</span>` : '';
-    const chipClass = count > 1 ? ' chip-has-dupes' : '';
+    const exactCount = urlCounts[tab.url];
+    const semanticKey = URL_NORMALIZER.normalize(tab.url);
+    const semanticCount = semanticCounts[semanticKey];
+
+    // 优先显示精确重复，其次显示语义重复
+    let dupeTag = '';
+    if (exactCount > 1) {
+      dupeTag = ` <span class="chip-dupe-badge">(${exactCount}x)</span>`;
+    } else if (semanticCount > 1) {
+      dupeTag = ` <span class="chip-dupe-badge" style="color:var(--accent-blue);">(~${semanticCount})</span>`;
+    }
+
+    const chipClass = exactCount > 1 ? ' chip-has-dupes' :
+                      semanticCount > 1 ? ' chip-has-similar' : '';
     const safeUrl   = (tab.url || '').replace(/"/g, '&quot;');
     const safeTitle = label.replace(/"/g, '&quot;');
     let domain = '';
@@ -1067,7 +1289,7 @@ function renderDomainCard(group) {
         </button>
       </div>
     </div>`;
-  }).join('') + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(8), urlCounts) : '');
+  }).join('') + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(8), urlCounts, semanticCounts) : '');
 
   let actionsHtml = `
     <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}">
@@ -1075,16 +1297,26 @@ function renderDomainCard(group) {
       Close all ${tabCount} tab${tabCount !== 1 ? 's' : ''}
     </button>`;
 
-  if (hasDupes) {
-    const dupeUrlsEncoded = dupeUrls.map(([url]) => encodeURIComponent(url)).join(',');
+  // 精确重复去重按钮
+  if (hasExactDupes) {
+    const dupeUrlsEncoded = exactDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
       <button class="action-btn" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}">
-        Close ${totalExtras} duplicate${totalExtras !== 1 ? 's' : ''}
+        Close ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}
+      </button>`;
+  }
+
+  // 语义重复去重按钮
+  if (hasSemanticDupes) {
+    const semanticUrlsEncoded = semanticDupes.map(([url]) => encodeURIComponent(url)).join(',');
+    actionsHtml += `
+      <button class="action-btn" data-action="dedup-semantic-keep-one" data-sem-urls="${semanticUrlsEncoded}">
+        Close ~${totalSemanticExtras} similar
       </button>`;
   }
 
   return `
-    <div class="mission-card domain-card ${hasDupes ? 'has-amber-bar' : 'has-neutral-bar'}"
+    <div class="mission-card domain-card ${(hasExactDupes || hasSemanticDupes) ? 'has-amber-bar' : 'has-neutral-bar'}"
          data-domain-id="${stableId}"
          data-domain="${group.domain}"
          data-label="${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}"
@@ -2168,6 +2400,42 @@ document.addEventListener('click', async (e) => {
     }
 
     showToast('Closed duplicates, kept one copy each');
+    return;
+  }
+
+  // ---- Close semantic duplicates, keep one copy ----
+  if (action === 'dedup-semantic-keep-one') {
+    const semUrlsEncoded = actionEl.dataset.semUrls || '';
+    const semUrls = semUrlsEncoded.split(',').map(u => decodeURIComponent(u)).filter(Boolean);
+    if (semUrls.length === 0) return;
+
+    await closeSemanticDuplicateTabs(semUrls, true);
+    playCloseSound();
+
+    // Hide the dedup button
+    actionEl.style.transition = 'opacity 0.2s';
+    actionEl.style.opacity    = '0';
+    setTimeout(() => actionEl.remove(), 200);
+
+    // Remove dupe badges from the card (both exact and semantic)
+    if (card) {
+      card.querySelectorAll('.chip-dupe-badge').forEach(b => {
+        b.style.transition = 'opacity 0.2s';
+        b.style.opacity    = '0';
+        setTimeout(() => b.remove(), 200);
+      });
+      card.querySelectorAll('.open-tabs-badge').forEach(badge => {
+        if (badge.textContent.includes('duplicate') || badge.textContent.includes('similar')) {
+          badge.style.transition = 'opacity 0.2s';
+          badge.style.opacity    = '0';
+          setTimeout(() => badge.remove(), 200);
+        }
+      });
+      card.classList.remove('has-amber-bar');
+      card.classList.add('has-neutral-bar');
+    }
+
+    showToast('Closed similar tabs, kept one copy each');
     return;
   }
 

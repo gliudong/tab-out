@@ -838,6 +838,16 @@ header {
   border-color: rgba(200, 113, 58, 0.25);
 }
 
+/* Semantic duplicate border highlight */
+.chip-has-similar {
+  border-color: rgba(59, 130, 246, 0.25);
+  background: rgba(59, 130, 246, 0.03);
+}
+
+.chip-has-similar .chip-dupe-badge {
+  color: var(--accent-blue);
+}
+
 /* Action buttons grouped on the right */
 .chip-actions {
   display: flex;
