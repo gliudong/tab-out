@@ -1182,6 +1182,102 @@ function buildOverflowChips(hiddenTabs, urlCounts = {}, semanticCounts = {}) {
    ---------------------------------------------------------------- */
 
 /**
+ * renderTabCard(tab, urlCounts, semanticCounts)
+ *
+ * Builds the HTML for a single tab card within a collection group.
+ */
+function renderTabCard(tab, urlCounts, semanticCounts) {
+  let label = cleanTitle(smartTitle(stripTitleNoise(tab.title || ''), tab.url), '');
+  try {
+    const parsed = new URL(tab.url);
+    if (parsed.hostname === 'localhost' && parsed.port) label = `${parsed.port} ${label}`;
+  } catch {}
+
+  const exactCount = urlCounts[tab.url] || 1;
+  const semanticKey = URL_NORMALIZER.normalize(tab.url);
+  const semanticCount = semanticCounts[semanticKey] || 1;
+
+  let badge = '';
+  if (exactCount > 1) {
+    badge = `<span class="tab-card__badge tab-card__badge--dupe">DUPE (${exactCount}x)</span>`;
+  }
+
+  let domain = '';
+  try { domain = new URL(tab.url).hostname; } catch {}
+
+  const faviconUrl = tab.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
+  const faviconFallback = domain && !tab.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=24` : '';
+
+  // Generate favicon HTML
+  let faviconHtml = '';
+  if (faviconUrl) {
+    faviconHtml = `<img class="tab-card__favicon" src="${faviconUrl}"
+                   data-fallback="${faviconFallback}"
+                   onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"
+                   alt="">`;
+  } else {
+    // Generate colored fallback with first letter
+    const color = getDomainColor(tab.url);
+    const letter = getFaviconLetter(tab.url);
+    faviconHtml = `<div class="tab-card__favicon" style="background:${color};">${letter}</div>`;
+  }
+
+  return `
+    <div class="tab-card" data-tab-id="${tab.id}" data-action="focus-tab" data-tab-url="${encodeURIComponent(tab.url)}">
+      ${faviconHtml}
+      <div class="tab-card__content">
+        <div class="tab-card__title">${escapeHtml(label)}</div>
+        <div class="tab-card__url">${domain || tab.url}</div>
+      </div>
+      ${badge}
+    </div>`;
+}
+
+/**
+ * getDomainColor(url)
+ *
+ * Generate a consistent color for a domain based on hostname.
+ */
+function getDomainColor(url) {
+  try {
+    const hostname = new URL(url).hostname;
+    let hash = 0;
+    for (let i = 0; i < hostname.length; i++) {
+      hash = hostname.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const colors = ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#5352ed', '#ff6348', '#7bed9f', '#70a1ff'];
+    return colors[Math.abs(hash) % colors.length];
+  } catch {
+    return '#6b7280';
+  }
+}
+
+/**
+ * getFaviconLetter(url)
+ *
+ * Extract first letter for favicon fallback.
+ */
+function getFaviconLetter(url) {
+  try {
+    const hostname = new URL(url).hostname;
+    return hostname.charAt(0).toUpperCase();
+  } catch {
+    return '?';
+  }
+}
+
+/**
+ * escapeHtml(str)
+ *
+ * Escape HTML special characters.
+ */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/**
  * renderDomainCard(group, groupIndex)
  *
  * Builds the HTML for one domain group card.
@@ -1294,7 +1390,7 @@ function renderDomainCard(group) {
   let actionsHtml = `
     <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}">
       ${ICONS.close}
-      Close all ${tabCount} tab${tabCount !== 1 ? 's' : ''}
+      <span>Close all ${tabCount} tab${tabCount !== 1 ? 's' : ''}</span>
     </button>`;
 
   // 精确重复去重按钮
@@ -1302,7 +1398,8 @@ function renderDomainCard(group) {
     const dupeUrlsEncoded = exactDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
       <button class="action-btn" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}">
-        Close ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}
+        ${ICONS.close}
+        <span>Close ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}</span>
       </button>`;
   }
 
@@ -1311,42 +1408,67 @@ function renderDomainCard(group) {
     const semanticUrlsEncoded = semanticDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
       <button class="action-btn" data-action="dedup-semantic-keep-one" data-sem-urls="${semanticUrlsEncoded}">
-        Close ~${totalSemanticExtras} similar
+        ${ICONS.close}
+        <span>Close ~${totalSemanticExtras} similar</span>
       </button>`;
   }
 
+  // Generate individual tab cards for the collection
+  const tabCards = visibleTabs.map(tab => renderTabCard(tab, urlCounts, semanticCounts)).join('');
+
   return `
-    <div class="mission-card domain-card ${(hasExactDupes || hasSemanticDupes) ? 'has-amber-bar' : 'has-neutral-bar'}"
-         data-domain-id="${stableId}"
-         data-domain="${group.domain}"
-         data-label="${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}"
-         data-tab-count="${tabCount}"
-         draggable="true">
-      <div class="drag-handle" title="Drag to reorder">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
-          <circle cx="9" cy="6" r="1.5" />
-          <circle cx="15" cy="6" r="1.5" />
-          <circle cx="9" cy="12" r="1.5" />
-          <circle cx="15" cy="12" r="1.5" />
-          <circle cx="9" cy="18" r="1.5" />
-          <circle cx="15" cy="18" r="1.5" />
-        </svg>
-      </div>
-      <div class="status-bar"></div>
-      <div class="mission-content">
-        <div class="mission-top">
-          <span class="mission-name">${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}</span>
-          ${tabBadge}
+    <div class="collection-group" data-domain="${group.domain}" data-domain-id="${stableId}" draggable="true">
+      <div class="collection-group__header">
+        <div class="collection-group__header-left" onclick="toggleCollectionGroup(this)">
+          <svg class="collection-group__arrow" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+          <h2 class="collection-group__title">${isLanding ? 'Homepages' : (group.label || friendlyDomain(group.domain))}</h2>
+          <span class="collection-group__count">${tabCount} tabs</span>
           ${dupeBadge}
         </div>
-        <div class="mission-pages">${pageChips}</div>
-        <div class="actions">${actionsHtml}</div>
+        <div class="collection-group__actions" onclick="event.stopPropagation()">
+          ${actionsHtml}
+        </div>
       </div>
-      <div class="mission-meta">
-        <div class="mission-page-count tab-count">${tabCount}</div>
-        <div class="mission-page-label">tabs</div>
+      <div class="collection-group__cards">
+        ${tabCards}
       </div>
+      ${extraCount > 0 ? `<div class="page-chip-overflow">+${extraCount} more tabs</div>` : ''}
     </div>`;
+}
+
+/**
+ * toggleCollectionGroup(header)
+ *
+ * Handles collapse/expand of collection groups.
+ * Persists collapsed state to localStorage.
+ */
+function toggleCollectionGroup(header) {
+  const group = header.closest('.collection-group');
+  if (!group) return;
+
+  const domain = group.dataset.domain;
+
+  group.classList.toggle('collapsed');
+
+  // Save collapsed state to localStorage
+  try {
+    const collapsedGroups = JSON.parse(localStorage.getItem('collapsedCollections') || '[]');
+    if (group.classList.contains('collapsed')) {
+      if (!collapsedGroups.includes(domain)) {
+        collapsedGroups.push(domain);
+      }
+    } else {
+      const index = collapsedGroups.indexOf(domain);
+      if (index > -1) {
+        collapsedGroups.splice(index, 1);
+      }
+    }
+    localStorage.setItem('collapsedCollections', JSON.stringify(collapsedGroups));
+  } catch (e) {
+    console.error('Failed to save collapsed state:', e);
+  }
 }
 
 
@@ -1637,6 +1759,19 @@ async function renderStaticDashboard() {
     openTabsSectionCount.innerHTML = `${domainGroups.length} domain${domainGroups.length !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} tabs</button>`;
     openTabsMissionsEl.innerHTML = domainGroups.map(g => renderDomainCard(g)).join('');
     openTabsSection.style.display = 'block';
+
+    // Restore collapsed state from localStorage
+    try {
+      const collapsedGroups = JSON.parse(localStorage.getItem('collapsedCollections') || '[]');
+      collapsedGroups.forEach(domain => {
+        const group = document.querySelector(`.collection-group[data-domain="${domain}"]`);
+        if (group) {
+          group.classList.add('collapsed');
+        }
+      });
+    } catch (e) {
+      console.error('Failed to restore collapsed state:', e);
+    }
   } else if (openTabsSection) {
     openTabsSection.style.display = 'none';
   }
@@ -2153,7 +2288,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
-  const card = actionEl.closest('.mission-card');
+  const card = actionEl.closest('.mission-card, .collection-group, .tab-card');
 
   // ---- Expand overflow chips ("+N more") ----
   if (action === 'expand-chips') {
@@ -2186,8 +2321,8 @@ document.addEventListener('click', async (e) => {
 
     playCloseSound();
 
-    // Animate the chip row out
-    const chip = actionEl.closest('.page-chip');
+    // Animate the chip/tab-card out
+    const chip = actionEl.closest('.page-chip, .tab-card');
     if (chip) {
       const rect = chip.getBoundingClientRect();
       shootConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -2196,7 +2331,12 @@ document.addEventListener('click', async (e) => {
       chip.style.transform  = 'scale(0.8)';
       setTimeout(() => {
         chip.remove();
-        // If the card now has no tabs, remove it too
+        // For tab-cards, check if collection-group now has no cards
+        const collectionGroup = document.querySelector('.collection-group:has(.collection-group__cards:empty)');
+        if (collectionGroup) {
+          animateCardOut(collectionGroup);
+        }
+        // Legacy mission-card support
         const parentCard = document.querySelector('.mission-card:has(.mission-pages:empty)');
         if (parentCard) animateCardOut(parentCard);
         document.querySelectorAll('.mission-card').forEach(c => {
@@ -2240,8 +2380,8 @@ document.addEventListener('click', async (e) => {
     if (match) await chrome.tabs.remove(match.id);
     await fetchOpenTabs();
 
-    // Animate chip out
-    const chip = actionEl.closest('.page-chip');
+    // Animate chip/tab-card out
+    const chip = actionEl.closest('.page-chip, .tab-card');
     if (chip) {
       chip.style.transition = 'opacity 0.2s, transform 0.2s';
       chip.style.opacity    = '0';
