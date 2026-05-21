@@ -1403,16 +1403,18 @@ function renderDomainCard(group) {
   }).join('') + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(8), urlCounts, semanticCounts) : '');
 
   let actionsHtml = `
-    <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}" title="Close all ${tabCount} ${pluralize(tabCount, 'tab', 'tabs')}">
+    <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}">
       ${ICONS.close}
+      <span>Close all</span>
     </button>`;
 
   // 精确重复去重按钮
   if (hasExactDupes) {
     const dupeUrlsEncoded = exactDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
-      <button class="action-btn" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}" title="Close ${totalExactExtras} ${pluralize(totalExactExtras, 'duplicate', 'duplicates')}">
+      <button class="action-btn action-btn--dupes" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}">
         ${ICONS.duplicate}
+        <span>${totalExactExtras} ${pluralize(totalExactExtras, 'dupe', 'dupes')}</span>
       </button>`;
   }
 
@@ -1420,8 +1422,9 @@ function renderDomainCard(group) {
   if (hasSemanticDupes) {
     const semanticUrlsEncoded = semanticDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
-      <button class="action-btn" data-action="dedup-semantic-keep-one" data-sem-urls="${semanticUrlsEncoded}" title="Close ~${totalSemanticExtras} similar">
+      <button class="action-btn action-btn--similar" data-action="dedup-semantic-keep-one" data-sem-urls="${semanticUrlsEncoded}">
         ${ICONS.similar}
+        <span>~${totalSemanticExtras} similar</span>
       </button>`;
   }
 
