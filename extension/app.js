@@ -1995,7 +1995,9 @@ async function renderStaticDashboard() {
 
   if (domainGroups.length > 0 && openTabsSection) {
     if (openTabsSectionTitle) openTabsSectionTitle.textContent = 'Open tabs';
-    openTabsSectionCount.innerHTML = `${domainGroups.length} ${pluralize(domainGroups.length, 'domain', 'domains')} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} ${pluralize(realTabs.length, 'tab', 'tabs')}</button>`;
+    if (openTabsSectionCount) {
+      openTabsSectionCount.innerHTML = `${domainGroups.length} ${pluralize(domainGroups.length, 'domain', 'domains')} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} ${pluralize(realTabs.length, 'tab', 'tabs')}</button>`;
+    }
     openTabsMissionsEl.innerHTML = domainGroups.map(g => renderDomainCard(g)).join('');
     openTabsSection.style.display = 'block';
 
