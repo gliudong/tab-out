@@ -342,6 +342,19 @@ async function updateSavedTab(id, updates) {
    ---------------------------------------------------------------- */
 
 /**
+ * pluralize(count, singular, plural)
+ *
+ * Returns the singular or plural form based on count.
+ * @param {number} count - The count to check
+ * @param {string} singular - Singular form (e.g., 'tab')
+ * @param {string} [plural] - Plural form (defaults to singular + 's')
+ * @returns {string} The appropriate form
+ */
+function pluralize(count, singular, plural) {
+  return count === 1 ? singular : (plural || singular + 's');
+}
+
+/**
  * playCloseSound()
  *
  * Plays a clean "swoosh" sound when tabs are closed.
@@ -1313,7 +1326,7 @@ function renderDomainCard(group) {
 
   const tabBadge = `<span class="open-tabs-badge">
     ${ICONS.tabs}
-    ${tabCount} tab${tabCount !== 1 ? 's' : ''} open
+    ${tabCount} ${pluralize(tabCount, 'tab', 'tabs')} open
   </span>`;
 
   // 同时显示精确重复和语义重复
@@ -1321,7 +1334,7 @@ function renderDomainCard(group) {
   if (hasExactDupes) {
     dupeBadges.push(
       `<span class="open-tabs-badge" style="color:var(--accent-amber);background:rgba(200,113,58,0.08);">
-        ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}
+        ${totalExactExtras} ${pluralize(totalExactExtras, 'duplicate', 'duplicates')}
       </span>`
     );
   }
@@ -1390,7 +1403,7 @@ function renderDomainCard(group) {
   }).join('') + (extraCount > 0 ? buildOverflowChips(uniqueTabs.slice(8), urlCounts, semanticCounts) : '');
 
   let actionsHtml = `
-    <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}" title="Close all ${tabCount} tab${tabCount !== 1 ? 's' : ''}">
+    <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}" title="Close all ${tabCount} ${pluralize(tabCount, 'tab', 'tabs')}">
       ${ICONS.close}
     </button>`;
 
@@ -1398,7 +1411,7 @@ function renderDomainCard(group) {
   if (hasExactDupes) {
     const dupeUrlsEncoded = exactDupes.map(([url]) => encodeURIComponent(url)).join(',');
     actionsHtml += `
-      <button class="action-btn" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}" title="Close ${totalExactExtras} duplicate${totalExactExtras !== 1 ? 's' : ''}">
+      <button class="action-btn" data-action="dedup-keep-one" data-dupe-urls="${dupeUrlsEncoded}" title="Close ${totalExactExtras} ${pluralize(totalExactExtras, 'duplicate', 'duplicates')}">
         ${ICONS.duplicate}
       </button>`;
   }
@@ -1506,7 +1519,7 @@ async function renderDeferredColumn() {
 
     // Render active checklist items
     if (active.length > 0) {
-      countEl.textContent = `${active.length} item${active.length !== 1 ? 's' : ''}`;
+      countEl.textContent = `${active.length} ${pluralize(active.length, 'item', 'items')}`;
       list.innerHTML = active.map(item => renderDeferredItem(item)).join('');
       list.style.display = 'block';
       empty.style.display = 'none';
@@ -1755,7 +1768,7 @@ async function renderStaticDashboard() {
 
   if (domainGroups.length > 0 && openTabsSection) {
     if (openTabsSectionTitle) openTabsSectionTitle.textContent = 'Open tabs';
-    openTabsSectionCount.innerHTML = `${domainGroups.length} domain${domainGroups.length !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} tabs</button>`;
+    openTabsSectionCount.innerHTML = `${domainGroups.length} ${pluralize(domainGroups.length, 'domain', 'domains')} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} ${pluralize(realTabs.length, 'tab', 'tabs')}</button>`;
     openTabsMissionsEl.innerHTML = domainGroups.map(g => renderDomainCard(g)).join('');
     openTabsSection.style.display = 'block';
 
@@ -2066,7 +2079,7 @@ renderStaticDashboard = async function() {
   const openTabsSectionCount = document.getElementById('openTabsSectionCount');
   if (openTabsSectionCount && visibleCount >= 0) {
     const realTabs = getRealTabs();
-    openTabsSectionCount.innerHTML = `${visibleCount} domain${visibleCount !== 1 ? 's' : ''} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} tabs</button>`;
+    openTabsSectionCount.innerHTML = `${visibleCount} ${pluralize(visibleCount, 'domain', 'domains')} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} ${pluralize(realTabs.length, 'tab', 'tabs')}</button>`;
   }
 };
 
@@ -2499,7 +2512,7 @@ document.addEventListener('click', async (e) => {
     if (idx !== -1) domainGroups.splice(idx, 1);
 
     const groupLabel = group.domain === '__landing-pages__' ? 'Homepages' : (group.label || friendlyDomain(group.domain));
-    showToast(`Closed ${urls.length} tab${urls.length !== 1 ? 's' : ''} from ${groupLabel}`);
+    showToast(`Closed ${urls.length} ${pluralize(urls.length, 'tab', 'tabs')} from ${groupLabel}`);
 
     const statTabs = document.getElementById('statTabs');
     if (statTabs) statTabs.textContent = openTabs.length;

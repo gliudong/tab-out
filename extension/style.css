@@ -283,6 +283,12 @@ body {
   width: 16px; height: 16px;
 }
 
+.nav-sidebar__greeting {
+  padding: var(--space-4) 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
 /* Legacy filter strip compatibility */
 .filter-strip {
   display: none;
