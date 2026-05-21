@@ -232,6 +232,112 @@ async function closeTabOutDupes() {
 
 
 /* ----------------------------------------------------------------
+   DUPLICATES MODAL FUNCTIONS
+   ---------------------------------------------------------------- */
+
+/**
+ * openDuplicatesModal()
+ *
+ * Opens a modal showing all duplicate tabs for review.
+ */
+function openDuplicatesModal() {
+  const modal = document.getElementById('dupesModal');
+  const body = document.getElementById('dupesModalBody');
+  const subtitle = document.getElementById('dupesModalSubtitle');
+
+  // Collect all duplicates
+  const duplicates = [];
+  const urlCounts = {};
+
+  for (const tab of openTabs) {
+    if (tab.isTabOut) continue;
+    urlCounts[tab.url] = (urlCounts[tab.url] || 0) + 1;
+  }
+
+  for (const tab of openTabs) {
+    if (tab.isTabOut) continue;
+    if (urlCounts[tab.url] > 1 && !duplicates.find(d => d.url === tab.url)) {
+      duplicates.push(tab);
+    }
+  }
+
+  if (duplicates.length === 0) {
+    subtitle.textContent = 'No duplicates found';
+    body.innerHTML = '<p style="text-align:center;color:var(--color-text-muted);padding:var(--space-4);">No duplicate tabs detected.</p>';
+  } else {
+    subtitle.textContent = `${duplicates.length} duplicate URL${duplicates.length > 1 ? 's' : ''} found`;
+
+    body.innerHTML = duplicates.map(tab => {
+      const letter = (new URL(tab.url).hostname || '?')[0].toUpperCase();
+      return `
+        <div class="dupe-item">
+          <input type="checkbox" checked data-dupe-url="${encodeURIComponent(tab.url)}">
+          <div class="dupe-item__favicon" style="background:${getColorForHostname(new URL(tab.url).hostname)}">${letter}</div>
+          <div class="dupe-item__content">
+            <div class="dupe-item__title">${tab.title || 'Untitled'}</div>
+            <div class="dupe-item__url">${new URL(tab.url).hostname}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+/**
+ * closeDuplicatesModal()
+ *
+ * Closes the duplicates modal.
+ */
+function closeDuplicatesModal() {
+  const modal = document.getElementById('dupesModal');
+  modal.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+/**
+ * closeSelectedDuplicates()
+ *
+ * Closes all selected duplicate tabs from the modal.
+ */
+async function closeSelectedDuplicates() {
+  const body = document.getElementById('dupesModalBody');
+  const checked = body.querySelectorAll('input[type="checkbox"]:checked');
+
+  if (checked.length === 0) {
+    showToast('No tabs selected');
+    return;
+  }
+
+  const urls = Array.from(checked).map(cb => decodeURIComponent(cb.dataset.dupeUrl));
+  await closeDuplicateTabs(urls, true); // Keep one copy
+
+  closeDuplicatesModal();
+  playCloseSound();
+  showToast(`Closed duplicates for ${urls.length} URL${urls.length > 1 ? 's' : ''}`);
+
+  // Re-render to update counts
+  await renderDashboard();
+}
+
+/**
+ * getColorForHostname(hostname)
+ *
+ * Generates a consistent color for a given hostname.
+ */
+function getColorForHostname(hostname) {
+  const colors = ['#24292f', '#f48024', '#4285f4', '#0d7377', '#6366f1', '#f24e1e', '#ff4757', '#10b981'];
+  let hash = 0;
+  for (let i = 0; i < hostname.length; i++) {
+    hash = hostname.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
+}
+
+
+/* ----------------------------------------------------------------
    SAVED FOR LATER — chrome.storage.local
 
    Replaces the old server-side SQLite + REST API with Chrome's
@@ -1962,6 +2068,41 @@ async function renderStaticDashboard() {
   // --- Check for duplicate Tab Out tabs ---
   checkTabOutDupes();
 
+  // --- Update duplicate count in top bar button ---
+  const removeDuplicatesBtn = document.getElementById('removeDuplicatesBtn');
+  if (removeDuplicatesBtn) {
+    // Count total duplicates across all domains
+    let totalDupes = 0;
+    for (const tab of openTabs) {
+      if (tab.isTabOut) continue;
+      const urlCounts = {};
+      for (const t of openTabs) {
+        if (t.isTabOut) continue;
+        urlCounts[t.url] = (urlCounts[t.url] || 0) + 1;
+      }
+      for (const [url, count] of Object.entries(urlCounts)) {
+        if (count > 1) totalDupes += (count - 1);
+      }
+      break; // Only need to count once
+    }
+
+    if (totalDupes > 0) {
+      removeDuplicatesBtn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Remove Duplicate (${totalDupes})
+      `;
+    } else {
+      removeDuplicatesBtn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Remove Duplicate
+      `;
+    }
+  }
+
   // --- Render "Saved for Later" column ---
   await renderDeferredColumn();
 }
@@ -2468,6 +2609,36 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  // ---- Open duplicates modal ----
+  if (action === 'open-duplicates-modal') {
+    openDuplicatesModal();
+    return;
+  }
+
+  // ---- Close duplicates modal ----
+  if (action === 'close-dupes-modal') {
+    closeDuplicatesModal();
+    return;
+  }
+
+  // ---- Close selected duplicates ----
+  if (action === 'close-selected-dupes') {
+    closeSelectedDuplicates();
+    return;
+  }
+
+  // ---- Toggle date filter (placeholder) ----
+  if (action === 'toggle-date-filter') {
+    showToast('Date filter coming soon');
+    return;
+  }
+
+  // ---- Toggle tag filter (placeholder) ----
+  if (action === 'toggle-tag-filter') {
+    showToast('Tag filter coming soon');
+    return;
+  }
+
   const card = actionEl.closest('.mission-card, .collection-group, .tab-card');
 
   // ---- Expand overflow chips ("+N more") ----
@@ -2884,6 +3055,30 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     saveEditModal();
     return;
+  }
+});
+
+
+/* ----------------------------------------------------------------
+   DUPLICATES MODAL — Keyboard shortcuts and overlay click
+   ---------------------------------------------------------------- */
+
+// Escape to close duplicates modal
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('dupesModal');
+    if (modal && modal.classList.contains('active')) {
+      e.preventDefault();
+      closeDuplicatesModal();
+    }
+  }
+});
+
+// Close modal on overlay click
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('dupesModal');
+  if (modal && modal.classList.contains('active') && e.target === modal) {
+    closeDuplicatesModal();
   }
 });
 

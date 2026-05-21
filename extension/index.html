@@ -117,21 +117,45 @@
     <div class="main-container">
 
       <!-- ================================================================
-           HEADER — greeting + search bar
+           TOP BAR — greeting + filter buttons + duplicate action
            ================================================================ -->
-      <header>
-        <div class="header-left">
-          <h1 id="greeting"></h1>
-          <div class="date" id="dateDisplay"></div>
+      <header class="top-bar">
+        <div class="top-bar__left">
+          <h1 class="top-bar__title" id="greeting"></h1>
+          <span class="top-bar__count" id="dateDisplay"></span>
         </div>
-        <div class="header-right">
-          <div class="search-bar" id="searchBar">
-            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+        <div class="top-bar__right">
+          <!-- Date filter button (placeholder) -->
+          <button class="top-bar__filter-btn" data-action="toggle-date-filter">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
             </svg>
-            <input type="text" id="searchInput" placeholder="Search tabs... (press /)" autocomplete="off">
-            <button class="search-shortcut-hint" title="Press / to search">/</button>
-          </div>
+            DATE CREATED
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:12px;height:12px;">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Tag filter button (placeholder) -->
+          <button class="top-bar__filter-btn" data-action="toggle-tag-filter">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
+              <line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            TAG FILTER
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:12px;height:12px;">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Remove duplicates button -->
+          <button class="top-bar__btn" id="removeDuplicatesBtn" data-action="open-duplicates-modal">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Remove Duplicate
+          </button>
         </div>
       </header>
 
@@ -350,6 +374,32 @@
     <div class="edit-modal-footer">
       <button class="edit-btn edit-btn-cancel" data-action="cancel-add">Cancel</button>
       <button class="edit-btn edit-btn-save" id="addSaveBtn" data-action="save-add">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     DUPLICATES REVIEW MODAL — appears when clicking "Remove Duplicate"
+     ================================================================ -->
+<div class="modal-overlay" id="dupesModal">
+  <div class="modal">
+    <div class="modal__header">
+      <div>
+        <div class="modal__title">Review Duplicate Tabs</div>
+        <div class="modal__subtitle" id="dupesModalSubtitle">Loading duplicates...</div>
+      </div>
+      <button class="modal__close" data-action="close-dupes-modal" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body" id="dupesModalBody">
+      <!-- Duplicates will be injected here -->
+    </div>
+    <div class="modal__footer">
+      <button class="modal-btn modal-btn--secondary" data-action="close-dupes-modal">Cancel</button>
+      <button class="modal-btn modal-btn--danger" data-action="close-selected-dupes">Close Selected</button>
     </div>
   </div>
 </div>
