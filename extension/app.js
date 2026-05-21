@@ -282,11 +282,15 @@ async function saveTabForLater(tab) {
  */
 async function getSavedTabs() {
   const { deferred = [] } = await chrome.storage.local.get('deferred');
+  console.log('[TabOut Debug] Raw deferred data:', deferred);
   const visible = deferred.filter(t => !t.dismissed);
-  return {
+  console.log('[TabOut Debug] Visible items (not dismissed):', visible);
+  const result = {
     active:   visible.filter(t => !t.completed),
     archived: visible.filter(t => t.completed),
   };
+  console.log('[TabOut Debug] Final result - active:', result.active.length, 'archived:', result.archived.length);
+  return result;
 }
 
 /**
@@ -333,6 +337,49 @@ async function updateSavedTab(id, updates) {
     if (updates.description !== undefined) tab.description = updates.description;
     tab.editedAt = new Date().toISOString();
     await chrome.storage.local.set({ deferred });
+  }
+}
+
+/**
+ * exportSavedTabs()
+ *
+ * Exports all saved tabs (active and archived) as a JSON file.
+ * Creates a downloadable file with title, URL, description, and timestamps.
+ */
+async function exportSavedTabs() {
+  try {
+    const { active = [], archived = [] } = await getSavedTabs();
+    const allItems = [...active, ...archived];
+
+    if (allItems.length === 0) {
+      showToast('No saved items to export');
+      return;
+    }
+
+    // Create export data with relevant fields
+    const exportData = allItems.map(item => ({
+      title: item.title,
+      url: item.url,
+      description: item.description,
+      savedAt: item.savedAt,
+      completedAt: item.completedAt
+    }));
+
+    // Create downloadable JSON file
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `tab-out-saved-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showToast(`Exported ${allItems.length} saved items`);
+  } catch (error) {
+    console.error('[tab-out] Failed to export saved tabs:', error);
+    showToast('Failed to export saved items');
   }
 }
 
@@ -1499,6 +1546,9 @@ function toggleCollectionGroup(header) {
  * and completed items in a collapsible archive.
  */
 async function renderDeferredColumn() {
+  console.log('[TabOut Debug] renderDeferredColumn called');
+
+  // Old sidebar elements (.deferred-column)
   const column         = document.getElementById('deferredColumn');
   const list           = document.getElementById('deferredList');
   const empty          = document.getElementById('deferredEmpty');
@@ -1507,43 +1557,106 @@ async function renderDeferredColumn() {
   const archiveCountEl = document.getElementById('archiveCount');
   const archiveList    = document.getElementById('archiveList');
 
-  if (!column) return;
+  // New sidebar elements (.right-sidebar)
+  const rightSidebar      = document.getElementById('rightSidebar');
+  const rightSidebarEmpty = document.getElementById('rightSidebarEmpty');
+  const rightSidebarContent = document.getElementById('rightSidebarContent');
+
+  console.log('[TabOut Debug] DOM elements found:', {
+    column: !!column,
+    list: !!list,
+    empty: !!empty,
+    countEl: !!countEl,
+    archiveEl: !!archiveEl,
+    archiveCountEl: !!archiveCountEl,
+    archiveList: !!archiveList,
+    rightSidebar: !!rightSidebar,
+    rightSidebarEmpty: !!rightSidebarEmpty,
+    rightSidebarContent: !!rightSidebarContent
+  });
+
+  if (!column && !rightSidebar) return;
 
   try {
     const { active, archived } = await getSavedTabs();
 
-    // Hide the entire column if there's nothing to show
-    if (active.length === 0 && archived.length === 0) {
-      column.style.display = 'none';
-      return;
+    // Handle old .deferred-column
+    if (column) {
+      // Hide the entire column if there's nothing to show
+      if (active.length === 0 && archived.length === 0) {
+        console.log('[TabOut Debug] No items to show, hiding column');
+        column.style.display = 'none';
+      } else {
+        console.log('[TabOut Debug] Showing column with', active.length, 'active items');
+        column.style.display = 'block';
+        column.classList.remove('collapsed'); // Remove collapsed class to fix opacity: 0
+
+        // Render active checklist items
+        if (active.length > 0) {
+          countEl.textContent = `${active.length} ${pluralize(active.length, 'item', 'items')}`;
+          list.innerHTML = active.map(item => renderDeferredItem(item)).join('');
+          list.style.display = 'block';
+          empty.style.display = 'none';
+        } else {
+          list.style.display = 'none';
+          countEl.textContent = '';
+          empty.style.display = 'block';
+        }
+
+        // Render archive section
+        if (archived.length > 0) {
+          archiveCountEl.textContent = `(${archived.length})`;
+          archiveList.innerHTML = archived.map(item => renderArchiveItem(item)).join('');
+          archiveEl.style.display = 'block';
+        } else {
+          archiveEl.style.display = 'none';
+        }
+      }
     }
 
-    column.style.display = 'block';
+    // Handle new .right-sidebar
+    if (rightSidebar) {
+      if (active.length === 0 && archived.length === 0) {
+        rightSidebar.style.display = 'none';
+      } else {
+        rightSidebar.style.display = 'flex';
+        rightSidebarEmpty.style.display = (active.length === 0 && archived.length === 0) ? 'block' : 'none';
 
-    // Render active checklist items
-    if (active.length > 0) {
-      countEl.textContent = `${active.length} ${pluralize(active.length, 'item', 'items')}`;
-      list.innerHTML = active.map(item => renderDeferredItem(item)).join('');
-      list.style.display = 'block';
-      empty.style.display = 'none';
-    } else {
-      list.style.display = 'none';
-      countEl.textContent = '';
-      empty.style.display = 'block';
-    }
+        // Build content for new right sidebar
+        let contentHtml = '';
 
-    // Render archive section
-    if (archived.length > 0) {
-      archiveCountEl.textContent = `(${archived.length})`;
-      archiveList.innerHTML = archived.map(item => renderArchiveItem(item)).join('');
-      archiveEl.style.display = 'block';
-    } else {
-      archiveEl.style.display = 'none';
+        // Saved for Later section
+        if (active.length > 0) {
+          contentHtml += `
+            <div class="sidebar-section">
+              <div class="sidebar-section__header">
+                <span class="sidebar-section__title">Saved for Later</span>
+                <span class="sidebar-section__count">${active.length}</span>
+              </div>
+              ${active.map(item => renderNewSidebarItem(item)).join('')}
+            </div>`;
+        }
+
+        // Archive section
+        if (archived.length > 0) {
+          contentHtml += `
+            <div class="sidebar-section">
+              <div class="sidebar-section__header">
+                <span class="sidebar-section__title">Archive</span>
+                <span class="sidebar-section__count">${archived.length}</span>
+              </div>
+              ${archived.map(item => renderNewSidebarArchiveItem(item)).join('')}
+            </div>`;
+        }
+
+        rightSidebarContent.innerHTML = contentHtml;
+      }
     }
 
   } catch (err) {
     console.warn('[tab-out] Could not load saved tabs:', err);
-    column.style.display = 'none';
+    if (column) column.style.display = 'none';
+    if (rightSidebar) rightSidebar.style.display = 'none';
   }
 }
 
@@ -1616,6 +1729,66 @@ function renderArchiveItem(item) {
         </button>
       </div>
     </div>`;
+}
+
+/**
+ * renderNewSidebarItem(item)
+ *
+ * Builds HTML for one saved item in the new right-sidebar design:
+ * favicon, title, domain, time saved, and remove button.
+ */
+function renderNewSidebarItem(item) {
+  let domain = '';
+  try { domain = new URL(item.url).hostname.replace(/^www\./, ''); } catch {}
+  const ago = timeAgo(item.savedAt);
+  const initial = domain.charAt(0).toUpperCase();
+
+  return `
+    <div class="saved-item" data-saved-id="${item.id}">
+      <div class="saved-item__favicon" style="background: ${getDomainColor(domain)};">${initial}</div>
+      <div class="saved-item__content">
+        <div class="saved-item__title">${item.title || item.url}</div>
+        <div class="saved-item__meta">${domain} · Saved ${ago}</div>
+      </div>
+      <button class="saved-item__remove" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Remove">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>`;
+}
+
+/**
+ * renderNewSidebarArchiveItem(item)
+ *
+ * Builds HTML for one archived item in the new right-sidebar design:
+ * icon, title, and date.
+ */
+function renderNewSidebarArchiveItem(item) {
+  const ago = item.completedAt ? timeAgo(item.completedAt) : timeAgo(item.savedAt);
+
+  return `
+    <div class="archive-item" data-archive-id="${item.id}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8v13H3V8M1 3h22v5H1zM10 12h4" />
+      </svg>
+      <span class="archive-item__title">${item.title || item.url}</span>
+      <span class="archive-item__date">${ago}</span>
+    </div>`;
+}
+
+/**
+ * getDomainColor(domain)
+ *
+ * Returns a consistent color for a domain based on its name.
+ */
+function getDomainColor(domain) {
+  const colors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ff6d01', '#46bdc6', '#7b1fa2', '#f48fb1'];
+  let hash = 0;
+  for (let i = 0; i < domain.length; i++) {
+    hash = domain.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
 }
 
 
@@ -2092,6 +2265,7 @@ function initializePhase1Features() {
   setupSearchBar();
   setupSidebarCollapse();
   setupSidebarResize();
+  renderDeferredColumn(); // Initialize saved items column
 }
 
 // Call initialization when DOM is ready
@@ -2483,6 +2657,37 @@ document.addEventListener('click', async (e) => {
   // ---- Save add modal ----
   if (action === 'save-add') {
     await addNewSavedItem();
+    return;
+  }
+
+  // ---- Export saved tabs ----
+  if (actionEl.id === 'exportSavedBtn' || action === 'export-saved-tabs') {
+    await exportSavedTabs();
+    return;
+  }
+
+  // ---- Handle archive item clicks (restore or open) ----
+  const archiveItem = actionEl.closest('.archive-item[data-archive-id]');
+  if (archiveItem) {
+    const itemId = archiveItem.dataset.archiveId;
+    // Open the URL in a new tab
+    const { active = [], archived = [] } = await getSavedTabs();
+    const item = [...active, ...archived].find(i => i.id === itemId);
+    if (item && item.url) {
+      chrome.tabs.create({ url: item.url, active: false });
+    }
+    return;
+  }
+
+  // ---- Handle saved item clicks (open URL) ----
+  const savedItem = actionEl.closest('.saved-item[data-saved-id]');
+  if (savedItem && !action) {
+    const itemId = savedItem.dataset.savedId;
+    const { active = [] } = await getSavedTabs();
+    const item = active.find(i => i.id === itemId);
+    if (item && item.url) {
+      chrome.tabs.create({ url: item.url, active: false });
+    }
     return;
   }
 
