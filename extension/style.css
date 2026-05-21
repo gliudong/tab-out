@@ -503,7 +503,10 @@ body {
    ============================================================ */
 .modal-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: rgba(0,0,0,0.4);
   display: none;
   align-items: center;
@@ -780,7 +783,34 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
 }
+
+.right-sidebar__add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+
+.right-sidebar__add-btn:hover {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.right-sidebar__add-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 
 .right-sidebar__window {
   display: flex;
@@ -816,6 +846,7 @@ body {
   overflow-y: auto;
   padding: var(--space-5);
   scroll-behavior: smooth;
+  background: var(--bg-page);
 }
 
 /* Scrollbar styling */
@@ -841,144 +872,6 @@ body {
   flex: 1;
   width: 100%;
   min-width: 0;
-}
-
-/* Sidebar resize handle — hidden in full-width layout */
-.sidebar-resize-handle {
-  display: none;
-}
-
-/* Saved for later column — collapsible */
-.deferred-column {
-  width: 280px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 32px;
-  max-height: calc(100vh - 64px);
-  overflow-y: auto;
-  transition: all 0.3s ease;
-}
-
-.deferred-column.collapsed {
-  width: 0;
-  padding: 0;
-  overflow: hidden;
-  opacity: 0;
-}
-
-/* Sidebar collapse button */
-.sidebar-collapse-btn {
-  display: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--warm-gray);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all 0.2s;
-  padding: 0;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-}
-
-.sidebar-collapse-btn:hover {
-  background: var(--card-bg);
-  border-color: var(--accent-amber);
-  color: var(--accent-amber);
-  transform: scale(1.05);
-}
-
-.sidebar-collapse-btn svg {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.3s;
-}
-
-.deferred-column.collapsed ~ .sidebar-collapse-btn svg,
-.sidebar-collapse-btn.expanded svg {
-  transform: rotate(180deg);
-}
-
-/* Show collapse button when sidebar is visible */
-.deferred-column:not(.collapsed) .sidebar-collapse-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Expand button when sidebar is collapsed */
-.sidebar-expand-btn {
-  position: fixed;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 60px;
-  background: var(--accent-amber);
-  border: none;
-  border-radius: 8px 0 0 8px;
-  color: white;
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s;
-  z-index: 1000;
-}
-
-.sidebar-expand-btn:hover {
-  width: 28px;
-  background: var(--accent-amber);
-}
-
-.sidebar-expand-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* Show expand button when sidebar is collapsed */
-.deferred-column.collapsed + .sidebar-resize-handle + * .sidebar-expand-btn,
-.deferred-column.collapsed ~ .sidebar-expand-btn {
-  display: flex;
-}
-
-/* Alternative: Use a class to control visibility */
-.sidebar-expand-btn.visible {
-  display: flex !important;
-}
-
-/* Sidebar Footer Button — Export Saved Tabs */
-.sidebar-footer-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: calc(100% - 32px);
-  margin: 8px 16px;
-  padding: 8px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  color: #6b7280;
-  cursor: pointer;
-  transition: all 150ms ease-out;
-}
-
-.sidebar-footer-btn:hover {
-  background: #f3f4f6;
-  border-color: #ff4757;
-  color: #ff4757;
-}
-
-.sidebar-footer-btn svg {
-  width: 14px;
-  height: 14px;
 }
 
 /* ---- Sidebar Section Styles ---- */
@@ -1055,9 +948,20 @@ body {
   margin-top: 2px;
 }
 
-.saved-item__remove {
+.saved-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   opacity: 0;
   transition: opacity 150ms ease-out;
+}
+
+.saved-item:hover .saved-item__actions {
+  opacity: 1;
+}
+
+.saved-item__edit,
+.saved-item__remove {
   padding: 2px;
   border: none;
   background: none;
@@ -1065,10 +969,12 @@ body {
   color: #9ca3af;
   border-radius: 6px;
   flex-shrink: 0;
+  transition: all 150ms ease-out;
 }
 
-.saved-item:hover .saved-item__remove {
-  opacity: 1;
+.saved-item__edit:hover {
+  background: #eff6ff;
+  color: #3b82f6;
 }
 
 .saved-item__remove:hover {
@@ -1076,6 +982,7 @@ body {
   color: #ef4444;
 }
 
+.saved-item__edit svg,
 .saved-item__remove svg {
   width: 14px;
   height: 14px;
@@ -1305,67 +1212,6 @@ header {
 
 .nudge-text strong {
   font-weight: 600;
-}
-
-/* ---- Section Headers ---- */
-.section-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-  margin-top: var(--space-2);
-}
-
-.section-header h2 {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 15px;
-  font-style: normal;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.section-line {
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-
-.section-count {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  font-weight: 400;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-/* Add item button in Saved for later header */
-.add-item-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  background: none;
-  border: 1px solid var(--warm-gray);
-  border-radius: 6px;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all 0.2s;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.add-item-btn:hover {
-  background: var(--card-bg);
-  border-color: var(--accent-amber);
-  color: var(--accent-amber);
-  transform: scale(1.05);
-}
-
-.add-item-btn svg {
-  width: 14px;
-  height: 14px;
 }
 
 /* ---- Mission Cards ---- */
@@ -2131,12 +1977,6 @@ header { animation: fadeUp 0.5s ease both; }
 .abandoned-section .missions .mission-card:nth-child(3) { animation: fadeUp 0.4s ease 0.6s both; }
 footer { animation: fadeUp 0.5s ease 0.65s both; }
 
-.deferred-list .deferred-item:nth-child(1) { animation-delay: 0.05s; }
-.deferred-list .deferred-item:nth-child(2) { animation-delay: 0.1s; }
-.deferred-list .deferred-item:nth-child(3) { animation-delay: 0.15s; }
-.deferred-list .deferred-item:nth-child(4) { animation-delay: 0.2s; }
-.deferred-list .deferred-item:nth-child(5) { animation-delay: 0.25s; }
-.deferred-column .section-header { animation: fadeUp 0.5s ease 0.1s both; }
 
 
 /* ================================================================
@@ -2372,397 +2212,7 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
     width: 100%;
     min-width: 0;
   }
-  .deferred-column {
-    width: 100%;
-    position: static;
-  }
 }
-}
-
-/* ---- Checklist items ---- */
-.deferred-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(154, 145, 138, 0.12);
-  animation: fadeUp 0.3s ease both;
-}
-
-.deferred-item:last-child {
-  border-bottom: none;
-}
-
-/* Custom checkbox */
-.deferred-checkbox {
-  display: none; /* Hidden - functionality disabled */
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--warm-gray);
-  border-radius: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-  margin-top: 1px;
-  transition: all 0.2s;
-  position: relative;
-}
-
-.deferred-checkbox:hover {
-  border-color: var(--accent-sage);
-}
-
-.deferred-checkbox:checked {
-  background: var(--accent-sage);
-  border-color: var(--accent-sage);
-}
-
-/* Checkmark inside the checkbox */
-.deferred-checkbox:checked::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 5px;
-  width: 4px;
-  height: 8px;
-  border: solid white;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-/* Item content (title, domain, time) */
-.deferred-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.deferred-title {
-  font-size: 13px;
-  color: var(--ink);
-  text-decoration: none;
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color 0.15s;
-}
-
-.deferred-title:hover {
-  color: var(--accent-amber);
-}
-
-.deferred-meta {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-  display: flex;
-  gap: 8px;
-}
-
-/* Checked-off item — strikethrough + faded */
-.deferred-item.checked .deferred-title {
-  text-decoration: line-through;
-  color: var(--muted);
-}
-
-.deferred-item.checked .deferred-meta {
-  opacity: 0.5;
-}
-
-/* Dismiss (X) button */
-.deferred-dismiss {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 2px;
-  opacity: 0;
-  transition: opacity 0.15s, color 0.15s;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.deferred-dismiss svg {
-  width: 14px;
-  height: 14px;
-}
-
-.deferred-dismiss:hover {
-  opacity: 1;
-  color: var(--status-abandoned);
-}
-
-/* Show actions on hover */
-.deferred-item:hover .deferred-dismiss {
-  opacity: 0.4;
-}
-
-.deferred-item:hover .deferred-dismiss:hover {
-  opacity: 1;
-}
-
-/* Slide-out animation for items being removed */
-.deferred-item.removing {
-  opacity: 0;
-  transform: translateX(20px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-/* ---- Empty state ---- */
-.deferred-empty {
-  font-size: 13px;
-  color: var(--muted);
-  font-style: italic;
-  padding: 24px 0;
-  text-align: center;
-}
-
-/* ---- Archive section ---- */
-.deferred-archive {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--warm-gray);
-}
-
-.archive-toggle {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  width: 100%;
-  text-align: left;
-  transition: color 0.15s;
-}
-
-.archive-toggle:hover {
-  color: var(--ink);
-}
-
-.archive-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.2s;
-}
-
-.archive-toggle.open .archive-chevron {
-  transform: rotate(180deg);
-}
-
-.archive-count {
-  font-size: 11px;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
-.archive-body {
-  padding-top: 12px;
-}
-
-.archive-search {
-  font-family: 'DM Sans', sans-serif;
-  font-size: 12px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--warm-gray);
-  border-radius: 6px;
-  background: var(--card-bg);
-  color: var(--ink);
-  outline: none;
-  transition: border-color 0.2s;
-  margin-bottom: 12px;
-}
-
-.archive-search:focus {
-  border-color: var(--accent-amber);
-}
-
-.archive-search::placeholder {
-  color: var(--muted);
-}
-
-/* Archive items are simpler — just title + domain + date */
-.archive-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(154, 145, 138, 0.08);
-}
-
-.archive-item:last-child {
-  border-bottom: none;
-}
-
-.archive-item-title {
-  font-size: 12px;
-  color: var(--muted);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-  transition: color 0.15s;
-}
-
-.archive-item-title:hover {
-  color: var(--ink);
-}
-
-.archive-item-date {
-  font-size: 10px;
-  color: var(--muted);
-  opacity: 0.6;
-  flex-shrink: 0;
-}
-
-.archive-item-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.archive-item-description {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.archive-item-edit {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
-  opacity: 0.3;
-  transition: opacity 0.15s, color 0.15s;
-  flex-shrink: 0;
-}
-
-.archive-item-edit svg {
-  width: 14px;
-  height: 14px;
-}
-
-.archive-item-edit:hover {
-  opacity: 1;
-  color: var(--accent-amber);
-}
-
-/* Actions container for archive items */
-.archive-item-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-/* Dismiss button for archive items */
-.archive-item-dismiss {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
-  opacity: 0.3;
-  transition: opacity 0.15s, color 0.15s;
-  flex-shrink: 0;
-}
-
-.archive-item-dismiss svg {
-  width: 14px;
-  height: 14px;
-}
-
-.archive-item-dismiss:hover {
-  opacity: 1;
-  color: var(--status-abandoned);
-}
-
-/* Show archive actions on hover */
-.archive-item:hover .archive-item-actions {
-  opacity: 1;
-}
-
-.archive-item:hover .archive-item-dismiss,
-.archive-item:hover .archive-item-edit {
-  opacity: 0.4;
-}
-
-.archive-item:hover .archive-item-dismiss:hover,
-.archive-item:hover .archive-item-edit:hover {
-  opacity: 1;
-}
-
-/* Slide-out animation for archive items being removed */
-.archive-item.removing {
-  opacity: 0;
-  transform: translateX(20px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-/* Description in active deferred items */
-.deferred-description {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.4;
-  margin-top: 2px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Edit button in deferred items */
-.deferred-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-/* Show actions on hover */
-.deferred-item:hover .deferred-actions {
-  opacity: 0.4;
-}
-
-.deferred-edit {
-  background: none;
-  border: none;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 4px;
-  opacity: 1;
-  transition: opacity 0.15s, color 0.15s;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.deferred-edit svg {
-  width: 14px;
-  height: 14px;
-}
-
-.deferred-edit:hover {
-  opacity: 1;
-  color: var(--accent-amber);
-}
-
 
 /* ================================================================
    EDIT MODAL — for editing saved item title and description
@@ -2771,8 +2221,15 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
 .edit-modal {
   display: none;
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 1000;
+}
+
+.edit-modal.active {
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
@@ -2784,14 +2241,13 @@ footer { animation: fadeUp 0.5s ease 0.65s both; }
   to   { opacity: 1; }
 }
 
-.edit-modal[style*="flex"] {
-  display: flex;
-}
-
 /* Backdrop — dims the background */
 .edit-modal-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: rgba(0,0,0,0.4);
   backdrop-filter: blur(4px);
   animation: backdropFadeIn 0.25s ease both;

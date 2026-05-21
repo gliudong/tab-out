@@ -151,9 +151,7 @@
 
           <!-- Remove duplicates button -->
           <button class="top-bar__btn" id="removeDuplicatesBtn" data-action="open-duplicates-modal">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
             Remove Duplicate
           </button>
         </div>
@@ -199,57 +197,6 @@
       </div>
 
       <!-- RESIZE HANDLE for collapsible sidebar -->
-      <div class="sidebar-resize-handle" id="sidebarResizeHandle" title="Drag to resize or double-click to collapse"></div>
-
-      <!-- RIGHT COLUMN: Saved for Later checklist (collapsible) -->
-      <div class="deferred-column" id="deferredColumn" style="display:none">
-        <div class="section-header">
-          <h2>Saved for later</h2>
-          <div class="section-line"></div>
-          <div class="section-count" id="deferredCount"></div>
-          <button class="add-item-btn" id="addItemBtn" data-action="open-add-modal" title="Add new item">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-          </button>
-          <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" title="Toggle sidebar">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Active checklist items — injected by renderDeferredList() in app.js -->
-        <div class="deferred-list" id="deferredList"></div>
-
-        <!-- Empty state — shown when no active deferred tabs -->
-        <div class="deferred-empty" id="deferredEmpty" style="display:none">
-          Nothing saved. Living in the moment.
-        </div>
-
-        <!-- Archive section — collapsed by default -->
-        <div class="deferred-archive" id="deferredArchive" style="display:none">
-          <button class="archive-toggle" id="archiveToggle">
-            <svg class="archive-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-            Archive
-            <span class="archive-count" id="archiveCount"></span>
-          </button>
-          <div class="archive-body" id="archiveBody" style="display:none">
-            <input type="text" class="archive-search" id="archiveSearch" placeholder="Search archived tabs...">
-            <div class="archive-list" id="archiveList"></div>
-          </div>
-        </div>
-
-        <!-- Export button -->
-        <button class="sidebar-footer-btn" id="exportSavedBtn">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          Export Saved Tabs
-        </button>
-      </div>
 
     </div><!-- end .dashboard-columns -->
 
@@ -278,10 +225,15 @@
   <aside class="right-sidebar" id="rightSidebar">
     <div class="right-sidebar__header">
       <div class="right-sidebar__title">
-        SAVED FOR LATER
+        <span>SAVED FOR LATER</span>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
           <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
         </svg>
+        <button class="right-sidebar__add-btn" id="addItemBtn" data-action="open-add-modal" title="Add new item">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </button>
       </div>
     </div>
 

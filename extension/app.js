@@ -722,7 +722,7 @@ async function openEditModal(id) {
   metaInfo.innerHTML = `Saved ${savedAgo} from ${domain}`;
 
   // Show the modal
-  modal.style.display = 'flex';
+  modal.classList.add('active');
   titleInput.focus();
 
   // Store current values for cancel comparison
@@ -737,7 +737,7 @@ async function openEditModal(id) {
  */
 function closeEditModal() {
   const modal = document.getElementById('editModal');
-  modal.style.display = 'none';
+  modal.classList.remove('active');
 
   // Clear form fields
   document.getElementById('editTitle').value = '';
@@ -762,7 +762,7 @@ function openAddModal() {
   descInput.value = '';
 
   // Show the modal
-  modal.style.display = 'flex';
+  modal.classList.add('active');
   urlInput.focus();
 }
 
@@ -773,7 +773,7 @@ function openAddModal() {
  */
 function closeAddModal() {
   const modal = document.getElementById('addModal');
-  modal.style.display = 'none';
+  modal.classList.remove('active');
 
   // Clear form fields
   document.getElementById('addUrl').value = '';
@@ -1654,114 +1654,61 @@ function toggleCollectionGroup(header) {
 async function renderDeferredColumn() {
   console.log('[TabOut Debug] renderDeferredColumn called');
 
-  // Old sidebar elements (.deferred-column)
-  const column         = document.getElementById('deferredColumn');
-  const list           = document.getElementById('deferredList');
-  const empty          = document.getElementById('deferredEmpty');
-  const countEl        = document.getElementById('deferredCount');
-  const archiveEl      = document.getElementById('deferredArchive');
-  const archiveCountEl = document.getElementById('archiveCount');
-  const archiveList    = document.getElementById('archiveList');
-
   // New sidebar elements (.right-sidebar)
   const rightSidebar      = document.getElementById('rightSidebar');
   const rightSidebarEmpty = document.getElementById('rightSidebarEmpty');
   const rightSidebarContent = document.getElementById('rightSidebarContent');
 
   console.log('[TabOut Debug] DOM elements found:', {
-    column: !!column,
-    list: !!list,
-    empty: !!empty,
-    countEl: !!countEl,
-    archiveEl: !!archiveEl,
-    archiveCountEl: !!archiveCountEl,
-    archiveList: !!archiveList,
     rightSidebar: !!rightSidebar,
     rightSidebarEmpty: !!rightSidebarEmpty,
     rightSidebarContent: !!rightSidebarContent
   });
 
-  if (!column && !rightSidebar) return;
+  if (!rightSidebar) return;
 
   try {
     const { active, archived } = await getSavedTabs();
 
-    // Handle old .deferred-column
-    if (column) {
-      // Hide the entire column if there's nothing to show
-      if (active.length === 0 && archived.length === 0) {
-        console.log('[TabOut Debug] No items to show, hiding column');
-        column.style.display = 'none';
-      } else {
-        console.log('[TabOut Debug] Showing column with', active.length, 'active items');
-        column.style.display = 'block';
-        column.classList.remove('collapsed'); // Remove collapsed class to fix opacity: 0
-
-        // Render active checklist items
-        if (active.length > 0) {
-          countEl.textContent = `${active.length} ${pluralize(active.length, 'item', 'items')}`;
-          list.innerHTML = active.map(item => renderDeferredItem(item)).join('');
-          list.style.display = 'block';
-          empty.style.display = 'none';
-        } else {
-          list.style.display = 'none';
-          countEl.textContent = '';
-          empty.style.display = 'block';
-        }
-
-        // Render archive section
-        if (archived.length > 0) {
-          archiveCountEl.textContent = `(${archived.length})`;
-          archiveList.innerHTML = archived.map(item => renderArchiveItem(item)).join('');
-          archiveEl.style.display = 'block';
-        } else {
-          archiveEl.style.display = 'none';
-        }
-      }
-    }
-
     // Handle new .right-sidebar
-    if (rightSidebar) {
-      if (active.length === 0 && archived.length === 0) {
-        rightSidebar.style.display = 'none';
-      } else {
-        rightSidebar.style.display = 'flex';
-        rightSidebarEmpty.style.display = (active.length === 0 && archived.length === 0) ? 'block' : 'none';
+    if (active.length === 0 && archived.length === 0) {
+      rightSidebar.style.display = 'none';
+    } else {
+      rightSidebar.style.display = 'flex';
+      rightSidebarEmpty.style.display = (active.length === 0 && archived.length === 0) ? 'block' : 'none';
 
-        // Build content for new right sidebar
-        let contentHtml = '';
+      // Build content for new right sidebar
+      let contentHtml = '';
 
-        // Saved for Later section
-        if (active.length > 0) {
-          contentHtml += `
-            <div class="sidebar-section">
-              <div class="sidebar-section__header">
-                <span class="sidebar-section__title">Saved for Later</span>
-                <span class="sidebar-section__count">${active.length}</span>
-              </div>
-              ${active.map(item => renderNewSidebarItem(item)).join('')}
-            </div>`;
-        }
-
-        // Archive section
-        if (archived.length > 0) {
-          contentHtml += `
-            <div class="sidebar-section">
-              <div class="sidebar-section__header">
-                <span class="sidebar-section__title">Archive</span>
-                <span class="sidebar-section__count">${archived.length}</span>
-              </div>
-              ${archived.map(item => renderNewSidebarArchiveItem(item)).join('')}
-            </div>`;
-        }
-
-        rightSidebarContent.innerHTML = contentHtml;
+      // Saved for Later section
+      if (active.length > 0) {
+        contentHtml += `
+          <div class="sidebar-section">
+            <div class="sidebar-section__header">
+              <span class="sidebar-section__title">Saved for Later</span>
+              <span class="sidebar-section__count">${active.length}</span>
+            </div>
+            ${active.map(item => renderNewSidebarItem(item)).join('')}
+          </div>`;
       }
+
+      // Archive section
+      if (archived.length > 0) {
+        contentHtml += `
+          <div class="sidebar-section">
+            <div class="sidebar-section__header">
+              <span class="sidebar-section__title">Archive</span>
+              <span class="sidebar-section__count">${archived.length}</span>
+            </div>
+            ${archived.map(item => renderNewSidebarArchiveItem(item)).join('')}
+          </div>`;
+      }
+
+      rightSidebarContent.innerHTML = contentHtml;
     }
 
   } catch (err) {
     console.warn('[tab-out] Could not load saved tabs:', err);
-    if (column) column.style.display = 'none';
     if (rightSidebar) rightSidebar.style.display = 'none';
   }
 }
@@ -1862,11 +1809,18 @@ function renderNewSidebarItem(item) {
         <div class="saved-item__title">${item.title || item.url}</div>
         <div class="saved-item__meta">${domain} · Saved ${ago}</div>
       </div>
-      <button class="saved-item__remove" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Remove">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+      <div class="saved-item__actions">
+        <button class="saved-item__edit" data-action="edit-deferred" data-deferred-id="${item.id}" title="Edit">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+          </svg>
+        </button>
+        <button class="saved-item__remove" data-action="dismiss-deferred" data-deferred-id="${item.id}" title="Remove">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>`;
 }
 
@@ -2188,136 +2142,8 @@ function setupSearchBar() {
   });
 }
 
-// ---- Sidebar collapse/expand functionality ----
-function setupSidebarCollapse() {
-  const deferredColumn = document.getElementById('deferredColumn');
-  const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
-  const sidebarExpandBtn = document.getElementById('sidebarExpandBtn');
-  const sidebarResizeHandle = document.getElementById('sidebarResizeHandle');
-
-  // Helper function to update expand button visibility
-  const updateExpandButton = () => {
-    if (!sidebarExpandBtn) return;
-    // Only show expand button if sidebar exists, is visible, and is collapsed
-    const isSidebarVisible = deferredColumn && deferredColumn.style.display !== 'none';
-    const isCollapsed = deferredColumn && deferredColumn.classList.contains('collapsed');
-
-    if (isSidebarVisible && isCollapsed) {
-      sidebarExpandBtn.style.display = 'flex';
-    } else {
-      sidebarExpandBtn.style.display = 'none';
-    }
-  };
-
-  // Collapse button in sidebar header
-  if (sidebarCollapseBtn) {
-    sidebarCollapseBtn.addEventListener('click', () => {
-      deferredColumn.classList.add('collapsed');
-      sidebarCollapseBtn.classList.add('expanded');
-      localStorage.setItem('tabout_sidebar_collapsed', 'true');
-      updateExpandButton();
-    });
-  }
-
-  // Expand button (shown when collapsed)
-  if (sidebarExpandBtn) {
-    sidebarExpandBtn.addEventListener('click', () => {
-      deferredColumn.classList.remove('collapsed');
-      if (sidebarCollapseBtn) sidebarCollapseBtn.classList.remove('expanded');
-      localStorage.setItem('tabout_sidebar_collapsed', 'false');
-      updateExpandButton();
-    });
-  }
-
-  // Double-click resize handle to collapse/expand
-  if (sidebarResizeHandle) {
-    sidebarResizeHandle.addEventListener('dblclick', () => {
-      if (deferredColumn.classList.contains('collapsed')) {
-        deferredColumn.classList.remove('collapsed');
-        if (sidebarCollapseBtn) sidebarCollapseBtn.classList.remove('expanded');
-        localStorage.setItem('tabout_sidebar_collapsed', 'false');
-      } else {
-        deferredColumn.classList.add('collapsed');
-        if (sidebarCollapseBtn) sidebarCollapseBtn.classList.add('expanded');
-        localStorage.setItem('tabout_sidebar_collapsed', 'true');
-      }
-      updateExpandButton();
-    });
-  }
-
-  // Restore saved state
-  const savedCollapsed = localStorage.getItem('tabout_sidebar_collapsed');
-  if (savedCollapsed === 'true') {
-    deferredColumn.classList.add('collapsed');
-    if (sidebarCollapseBtn) sidebarCollapseBtn.classList.add('expanded');
-  }
-
-  // Initial update
-  updateExpandButton();
-
-  // Watch for sidebar visibility changes (when saved items are added/removed)
-  if (deferredColumn) {
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'style') {
-          updateExpandButton();
-        } else if (mutation.type === 'childList') {
-          updateExpandButton();
-        }
-      });
-    });
-
-    observer.observe(deferredColumn, {
-      attributes: true,
-      attributeFilter: ['style', 'class'],
-      childList: true
-    });
-  }
-}
-
-// ---- Sidebar resize functionality ----
-function setupSidebarResize() {
-  const deferredColumn = document.getElementById('deferredColumn');
-  const resizeHandle = document.getElementById('sidebarResizeHandle');
-
-  if (!resizeHandle || !deferredColumn) return;
-
-  let isResizing = false;
-  let startX = 0;
-  let startWidth = 0;
-
-  resizeHandle.addEventListener('mousedown', (e) => {
-    isResizing = true;
-    startX = e.clientX;
-    startWidth = deferredColumn.offsetWidth;
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'col-resize';
-    e.preventDefault();
-  });
-
-  document.addEventListener('mousemove', (e) => {
-    if (!isResizing) return;
-    const deltaX = startX - e.clientX;
-    const newWidth = Math.max(200, Math.min(500, startWidth + deltaX));
-    deferredColumn.style.width = `${newWidth}px`;
-  });
-
-  document.addEventListener('mouseup', () => {
-    if (isResizing) {
-      isResizing = false;
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-      const savedWidth = deferredColumn.style.width;
-      localStorage.setItem('tabout_sidebar_width', savedWidth);
-    }
-  });
-
-  // Restore saved width
-  const savedWidth = localStorage.getItem('tabout_sidebar_width');
-  if (savedWidth) {
-    deferredColumn.style.width = savedWidth;
-  }
-}
+// ---- Sidebar collapse/expand and resize functionality removed ----
+// Using right-sidebar instead with simplified approach
 
 // ---- Hook into original renderStaticDashboard to apply filters ----
 const originalRenderStaticDashboard = renderStaticDashboard;
@@ -2395,8 +2221,8 @@ renderStaticDashboard = async function() {
 function initializePhase1Features() {
   setupFilterStrip();
   setupSearchBar();
-  setupSidebarCollapse();
-  setupSidebarResize();
+  // setupSidebarCollapse(); // Removed - using right-sidebar instead
+  // setupSidebarResize(); // Removed - using right-sidebar instead
   renderDeferredColumn(); // Initialize saved items column
 }
 
@@ -2992,48 +2818,6 @@ document.addEventListener('error', (e) => {
   }
 }, true); // Use capture phase to catch img errors before they bubble
 
-// ---- Archive toggle — expand/collapse the archive section ----
-document.addEventListener('click', (e) => {
-  const toggle = e.target.closest('#archiveToggle');
-  if (!toggle) return;
-
-  toggle.classList.toggle('open');
-  const body = document.getElementById('archiveBody');
-  if (body) {
-    body.style.display = body.style.display === 'none' ? 'block' : 'none';
-  }
-});
-
-// ---- Archive search — filter archived items as user types ----
-document.addEventListener('input', async (e) => {
-  if (e.target.id !== 'archiveSearch') return;
-
-  const q = e.target.value.trim().toLowerCase();
-  const archiveList = document.getElementById('archiveList');
-  if (!archiveList) return;
-
-  try {
-    const { archived } = await getSavedTabs();
-
-    if (q.length < 2) {
-      // Show all archived items
-      archiveList.innerHTML = archived.map(item => renderArchiveItem(item)).join('');
-      return;
-    }
-
-    // Filter by title or URL containing the query string
-    const results = archived.filter(item =>
-      (item.title || '').toLowerCase().includes(q) ||
-      (item.url  || '').toLowerCase().includes(q)
-    );
-
-    archiveList.innerHTML = results.map(item => renderArchiveItem(item)).join('')
-      || '<div style="font-size:12px;color:var(--muted);padding:8px 0">No results</div>';
-  } catch (err) {
-    console.warn('[tab-out] Archive search failed:', err);
-  }
-});
-
 
 /* ----------------------------------------------------------------
    EDIT MODAL — Keyboard shortcuts
@@ -3041,7 +2825,7 @@ document.addEventListener('input', async (e) => {
 
 document.addEventListener('keydown', (e) => {
   const modal = document.getElementById('editModal');
-  if (modal.style.display !== 'flex') return;
+  if (!modal.classList.contains('active')) return;
 
   // Escape to cancel
   if (e.key === 'Escape') {
