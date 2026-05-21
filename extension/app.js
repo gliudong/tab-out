@@ -1741,11 +1741,17 @@ function renderNewSidebarItem(item) {
   let domain = '';
   try { domain = new URL(item.url).hostname.replace(/^www\./, ''); } catch {}
   const ago = timeAgo(item.savedAt);
-  const initial = domain.charAt(0).toUpperCase();
+
+  // Favicon handling with fallback (matching deferred-item pattern)
+  const faviconUrl = item.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
+  const faviconFallback = domain && !item.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : '';
+  const onerrorHandler = faviconFallback
+    ? `onerror="this.src='${faviconFallback}';this.onerror=function(){this.style.display='none'}"`
+    : `onerror="this.style.display='none'"`;
 
   return `
     <div class="saved-item" data-saved-id="${item.id}">
-      <div class="saved-item__favicon" style="background: ${getDomainColor(domain)};">${initial}</div>
+      <img class="saved-item__favicon" src="${faviconUrl}" alt="" ${onerrorHandler}>
       <div class="saved-item__content">
         <div class="saved-item__title">${item.title || item.url}</div>
         <div class="saved-item__meta">${domain} · Saved ${ago}</div>
@@ -1776,21 +1782,6 @@ function renderNewSidebarArchiveItem(item) {
       <span class="archive-item__date">${ago}</span>
     </div>`;
 }
-
-/**
- * getDomainColor(domain)
- *
- * Returns a consistent color for a domain based on its name.
- */
-function getDomainColor(domain) {
-  const colors = ['#4285f4', '#ea4335', '#fbbc04', '#34a853', '#ff6d01', '#46bdc6', '#7b1fa2', '#f48fb1'];
-  let hash = 0;
-  for (let i = 0; i < domain.length; i++) {
-    hash = domain.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return colors[Math.abs(hash) % colors.length];
-}
-
 
 /* ----------------------------------------------------------------
    MAIN DASHBOARD RENDERER
