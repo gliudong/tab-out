@@ -2417,6 +2417,37 @@ if (document.readyState === 'loading') {
    ---------------------------------------------------------------- */
 
 document.addEventListener('click', async (e) => {
+  // ---- Handle saved item clicks (open URL) ----
+  // Check this BEFORE the actionEl guard, since saved-item content has no data-action
+  const savedItem = e.target.closest('.saved-item[data-saved-id]');
+  if (savedItem) {
+    // Only handle if not clicking an action button
+    const actionBtn = e.target.closest('[data-action]');
+    if (!actionBtn) {
+      const itemId = savedItem.dataset.savedId;
+      const { active = [] } = await getSavedTabs();
+      const item = active.find(i => i.id === itemId);
+      if (item && item.url) {
+        // Check if tab with this URL already exists
+        const allTabs = await chrome.tabs.query({});
+        const existingTab = allTabs.find(t => t.url === item.url);
+        
+        if (existingTab) {
+          // Focus existing tab
+          await chrome.tabs.update(existingTab.id, { active: true });
+          await chrome.windows.update(existingTab.windowId, { focused: true });
+        } else {
+          // Open in current tab
+          const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (currentTab) {
+            await chrome.tabs.update(currentTab.id, { url: item.url });
+          }
+        }
+      }
+      return;
+    }
+  }
+
   // Walk up the DOM to find the nearest element with data-action
   const actionEl = e.target.closest('[data-action]');
   if (!actionEl) return;
@@ -2663,18 +2694,6 @@ document.addEventListener('click', async (e) => {
     // Open the URL in a new tab
     const { active = [], archived = [] } = await getSavedTabs();
     const item = [...active, ...archived].find(i => i.id === itemId);
-    if (item && item.url) {
-      chrome.tabs.create({ url: item.url, active: false });
-    }
-    return;
-  }
-
-  // ---- Handle saved item clicks (open URL) ----
-  const savedItem = actionEl.closest('.saved-item[data-saved-id]');
-  if (savedItem && !action) {
-    const itemId = savedItem.dataset.savedId;
-    const { active = [] } = await getSavedTabs();
-    const item = active.find(i => i.id === itemId);
     if (item && item.url) {
       chrome.tabs.create({ url: item.url, active: false });
     }
