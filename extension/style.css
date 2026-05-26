@@ -1794,6 +1794,24 @@ header {
   color: var(--status-abandoned);
 }
 
+.action-btn.group-tabs {
+  background: linear-gradient(135deg, var(--color-info), #6366f1);
+  color: white;
+}
+
+.action-btn.group-tabs:hover {
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+}
+
+.action-btn.group-domain {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+}
+
+.action-btn.group-domain:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+}
+
 /* ----------------------------------------------------------------
    PHASE 2: DRAG HANDLE, CHECKBOX, QUICK ACTIONS
    ---------------------------------------------------------------- */

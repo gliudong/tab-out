@@ -230,6 +230,135 @@ async function closeTabOutDupes() {
   await fetchOpenTabs();
 }
 
+/**
+ * createChromeTabGroups()
+ *
+ * 为所有域名组创建 Chrome 原生标签组
+ */
+async function createChromeTabGroups() {
+  try {
+    // 调试信息：检查 API 可用性
+    console.log('[Tab Out] Chrome APIs:', {
+      hasTabsApi: typeof chrome.tabs !== 'undefined',
+      hasTabGroupsApi: typeof chrome.tabGroups !== 'undefined',
+      hasGroupMethod: typeof chrome.tabs?.group === 'function',
+      permissions: chrome.runtime?.getManifest()?.permissions
+    });
+
+    // 验证数据
+    if (!domainGroups || domainGroups.length === 0) {
+      showToast('No tabs to group');
+      return;
+    }
+
+    let successCount = 0;
+    let errorCount = 0;
+    const errors = [];
+
+    // 处理每个域名组
+    for (const group of domainGroups) {
+      try {
+        if (!group.tabs || group.tabs.length === 0) continue;
+
+        // 提取标签 ID
+        const tabIds = group.tabs.map(tab => tab.id).filter(Boolean);
+
+        if (tabIds.length === 0) continue;
+
+        console.log(`[Tab Out] Grouping ${group.domain} with tabs:`, tabIds);
+
+        // 创建 Chrome 标签组
+        const groupId = await chrome.tabs.group({
+          tabIds: tabIds
+        });
+
+        console.log(`[Tab Out] Created group ${groupId} for ${group.domain}`);
+
+        // 设置组标题和颜色
+        const groupTitle = group.label || friendlyDomain(group.domain);
+        const groupColor = getDomainColor(group.domain);
+
+        await chrome.tabGroups.update(groupId, {
+          title: groupTitle,
+          color: groupColor
+        });
+
+        successCount++;
+      } catch (error) {
+        errorCount++;
+        errors.push(`${group.domain}: ${error.message}`);
+        console.error(`[Tab Out] Error grouping ${group.domain}:`, error);
+      }
+    }
+
+    // 用户反馈
+    if (successCount > 0) {
+      showToast(`Created ${successCount} tab group${successCount > 1 ? 's' : ''}`);
+    }
+
+    if (errorCount > 0) {
+      console.error('[Tab Out] Grouping errors:', errors);
+      if (successCount === 0) {
+        showToast('Failed to create tab groups');
+      } else {
+        showToast(`Created ${successCount} group${successCount > 1 ? 's' : ''}, ${errorCount} failed`);
+      }
+    }
+
+    // 刷新仪表板
+    await renderStaticDashboard();
+
+  } catch (error) {
+    console.error('[Tab Out] Failed to create tab groups:', error);
+    // 检查是否是权限问题
+    if (error.message && error.message.includes('permission')) {
+      showToast('Tab groups permission required. Please reload the extension.');
+    } else if (error.message && error.message.includes('not supported')) {
+      showToast('Tab groups not supported in this Chrome version');
+    } else {
+      showToast(`Failed: ${error.message}`);
+    }
+  }
+}
+
+/**
+ * createDomainTabGroup(domain)
+ *
+ * 为单个域名创建 Chrome 标签组
+ */
+async function createDomainTabGroup(domain) {
+  try {
+    const group = domainGroups.find(g => g.domain === domain);
+    if (!group || !group.tabs || group.tabs.length === 0) {
+      showToast('No tabs to group');
+      return;
+    }
+
+    const tabIds = group.tabs.map(tab => tab.id).filter(Boolean);
+    const groupId = await chrome.tabs.group({
+      tabIds: tabIds
+    });
+
+    await chrome.tabGroups.update(groupId, {
+      title: group.label || friendlyDomain(domain),
+      color: getDomainColor(domain)
+    });
+
+    showToast(`Created group for ${group.label || friendlyDomain(domain)}`);
+    await renderStaticDashboard();
+  } catch (error) {
+    console.error('[Tab Out] Failed to create domain group:', error);
+    // 检查是否是权限问题
+    if (error.message && error.message.includes('permission')) {
+      showToast('Tab groups permission required. Please reload the extension.');
+    } else if (error.message && error.message.includes('not supported')) {
+      showToast('Tab groups not supported in this Chrome version');
+    } else {
+      showToast('Failed to create tab group');
+    }
+  }
+}
+
 
 /* ----------------------------------------------------------------
    DUPLICATES MODAL FUNCTIONS
@@ -980,6 +1109,18 @@ const FRIENDLY_DOMAINS = {
   'xiaohongshu.com':      'RedNote',
   'www.xiaohongshu.com':  'RedNote',
   'local-files':          'Local Files',
+
+  // 新增域名映射
+  'xingyun.com':          'Xingyun',
+  'www.xingyun.com':      'Xingyun',
+  'joyspace.com':         'Joyspace',
+  'www.joyspace.com':     'Joyspace',
+  'jdock.com':            'JDOck',
+  'www.jdock.com':        'JDOck',
+  'deepseek.com':         'DeepSeek',
+  'www.deepseek.com':     'DeepSeek',
+  'deepseek.ai':          'DeepSeek',
+  'www.deepseek.ai':      'DeepSeek',
 };
 
 /**
@@ -1239,6 +1380,7 @@ const ICONS = {
   focus:     `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 19.5 15-15m0 0H8.25m11.25 0v11.25" /></svg>`,
   duplicate: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`,
   similar:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>`,
+  group:     `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-6-7.5h6M4.5 9h15M4.5 15h15" /></svg>`,
 };
 
 
@@ -1269,6 +1411,20 @@ function getRealTabs() {
       !url.startsWith('brave://')
     );
   });
+}
+
+/**
+ * getDomainColor(domain)
+ *
+ * 根据域名字符串哈希返回一致的颜色
+ */
+function getDomainColor(domain) {
+  const colors = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan'];
+  let hash = 0;
+  for (let i = 0; i < domain.length; i++) {
+    hash = domain.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
 }
 
 /**
@@ -1559,6 +1715,17 @@ function renderDomainCard(group) {
     <button class="action-btn close-tabs" data-action="close-domain-tabs" data-domain-id="${stableId}">
       ${ICONS.close}
       <span>Close all</span>
+    </button>
+    <button class="action-btn group-tabs" data-action="create-tab-groups" title="Create Chrome tab group for all domains">
+      ${ICONS.group}
+      <span>Group all</span>
+    </button>`;
+
+  // 单域名分组按钮
+  actionsHtml += `
+    <button class="action-btn group-domain" data-action="create-domain-group" data-domain="${group.domain}" title="Create Chrome tab group for this domain">
+      ${ICONS.group}
+      <span>Group</span>
     </button>`;
 
   // 精确重复去重按钮
@@ -2495,6 +2662,19 @@ document.addEventListener('click', async (e) => {
   // ---- Toggle tag filter (placeholder) ----
   if (action === 'toggle-tag-filter') {
     showToast('Tag filter coming soon');
+    return;
+  }
+
+  // ---- Create Chrome tab groups ----
+  if (action === 'create-tab-groups') {
+    await createChromeTabGroups();
+    return;
+  }
+
+  // ---- Create single domain tab group ----
+  if (action === 'create-domain-group') {
+    const domain = actionEl.dataset.domain;
+    await createDomainTabGroup(domain);
     return;
   }
 
