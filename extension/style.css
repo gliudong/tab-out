@@ -1443,6 +1443,82 @@ header {
   color: var(--color-error);
 }
 
+/* ---- Tab Card Bookmark Icon ---- */
+.tab-card__bookmark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out), background 0.2s var(--ease-out);
+  z-index: 2;
+}
+
+.tab-card:hover .tab-card__bookmark {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tab-card__bookmark:hover {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(90, 122, 98, 0.15);
+}
+
+.tab-card__bookmark svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Saved state - same behavior as unsaved, only show on hover */
+.tab-card__bookmark--saved {
+  background: #fff;
+  border-color: rgba(90, 122, 98, 0.3);
+}
+
+.tab-card__bookmark--saved:hover {
+  background: #fff;
+}
+
+.tab-card__bookmark--saved svg {
+  color: var(--accent-sage);
+}
+
+/* Removal animation */
+.tab-card__bookmark--removed {
+  animation: bookmarkRemove 0.3s var(--ease-out);
+}
+
+@keyframes bookmarkRemove {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.8); }
+  100% { transform: scale(1); }
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .tab-card__bookmark {
+    opacity: 0.6;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .tab-card__bookmark--saved {
+    opacity: 1;
+  }
+}
+
+
 .mission-card {
   background: var(--bg-card);
   border: 1px solid var(--color-border);

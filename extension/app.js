@@ -529,6 +529,31 @@ async function getSavedTabs() {
 }
 
 /**
+ * getSavedTabsMap()
+ *
+ * 返回已保存标签的 URL Set，用于批量检查
+ */
+async function getSavedTabsMap() {
+  const { deferred = [] } = await chrome.storage.local.get('deferred');
+  const visible = deferred.filter(t => !t.dismissed);
+  return new Set(visible.map(t => t.url));
+}
+
+/**
+ * removeTabFromSaved(url)
+ *
+ * 从保存的项目中移除标签（标记为 dismissed）
+ */
+async function removeTabFromSaved(url) {
+  const { deferred = [] } = await chrome.storage.local.get('deferred');
+  const tab = deferred.find(t => t.url === url && !t.dismissed);
+  if (tab) {
+    tab.dismissed = true;
+    await chrome.storage.local.set({ deferred });
+  }
+}
+
+/**
  * checkOffSavedTab(id)
  *
  * Marks a saved tab as completed (checked off). It moves to the archive.
@@ -1381,6 +1406,8 @@ const ICONS = {
   duplicate: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" /></svg>`,
   similar:   `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" /></svg>`,
   group:     `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-6-7.5h6M4.5 9h15M4.5 15h15" /></svg>`,
+  bookmark:  `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>`,
+  bookmarkFilled: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" /></svg>`,
 };
 
 
@@ -1506,11 +1533,11 @@ function buildOverflowChips(hiddenTabs, urlCounts = {}, semanticCounts = {}) {
    ---------------------------------------------------------------- */
 
 /**
- * renderTabCard(tab, urlCounts, semanticCounts)
+ * renderTabCard(tab, urlCounts, semanticCounts, savedTabsMap)
  *
  * Builds the HTML for a single tab card within a collection group.
  */
-function renderTabCard(tab, urlCounts, semanticCounts) {
+function renderTabCard(tab, urlCounts, semanticCounts, savedTabsMap = new Set()) {
   let label = cleanTitle(smartTitle(stripTitleNoise(tab.title || ''), tab.url), '');
   try {
     const parsed = new URL(tab.url);
@@ -1528,6 +1555,18 @@ function renderTabCard(tab, urlCounts, semanticCounts) {
 
   let domain = '';
   try { domain = new URL(tab.url).hostname; } catch {}
+
+  const isSaved = savedTabsMap.has(tab.url);
+  const bookmarkClass = isSaved ? 'tab-card__bookmark tab-card__bookmark--saved' : 'tab-card__bookmark';
+  const bookmarkIcon = `
+    <button class="${bookmarkClass}" data-action="toggle-bookmark"
+            data-tab-url="${encodeURIComponent(tab.url)}"
+            data-tab-title="${escapeHtml(label)}"
+            title="${isSaved ? 'Remove from saved' : 'Save for later'}"
+            aria-label="${isSaved ? 'Remove from saved items' : 'Save for later'}"
+            aria-pressed="${isSaved}">
+      ${isSaved ? ICONS.bookmarkFilled : ICONS.bookmark}
+    </button>`;
 
   const faviconUrl = tab.favIconUrl || (domain ? `https://${domain}/favicon.ico` : '');
   const faviconFallback = domain && !tab.favIconUrl ? `https://www.google.com/s2/favicons?domain=${domain}&sz=24` : '';
@@ -1554,6 +1593,7 @@ function renderTabCard(tab, urlCounts, semanticCounts) {
         <div class="tab-card__url">${domain || tab.url}</div>
       </div>
       ${badge}
+      ${bookmarkIcon}
     </div>`;
 }
 
@@ -1607,11 +1647,14 @@ function escapeHtml(str) {
  * Builds the HTML for one domain group card.
  * group = { domain: string, tabs: [{ url, title, id, windowId, active }] }
  */
-function renderDomainCard(group) {
+async function renderDomainCard(group) {
   const tabs      = group.tabs || [];
   const tabCount  = tabs.length;
   const isLanding = group.domain === '__landing-pages__';
   const stableId  = 'domain-' + group.domain.replace(/[^a-z0-9]/g, '-');
+
+  // Get saved tabs map once for all tabs in this domain
+  const savedTabsMap = await getSavedTabsMap();
 
   // Count duplicates (both exact and semantic)
   const urlCounts = {};
@@ -1749,7 +1792,7 @@ function renderDomainCard(group) {
   }
 
   // Generate individual tab cards for the collection
-  const tabCards = visibleTabs.map(tab => renderTabCard(tab, urlCounts, semanticCounts)).join('');
+  const tabCards = visibleTabs.map(tab => renderTabCard(tab, urlCounts, semanticCounts, savedTabsMap)).join('');
 
   return `
     <div class="collection-group" data-domain="${group.domain}" data-domain-id="${stableId}" draggable="true">
@@ -2165,7 +2208,9 @@ async function renderStaticDashboard() {
     if (openTabsSectionCount) {
       openTabsSectionCount.innerHTML = `${domainGroups.length} ${pluralize(domainGroups.length, 'domain', 'domains')} &nbsp;&middot;&nbsp; <button class="action-btn close-tabs" data-action="close-all-open-tabs" style="font-size:11px;padding:3px 10px;">${ICONS.close} Close all ${realTabs.length} ${pluralize(realTabs.length, 'tab', 'tabs')}</button>`;
     }
-    openTabsMissionsEl.innerHTML = domainGroups.map(g => renderDomainCard(g)).join('');
+    // Wait for all async renderDomainCard calls to complete
+    const domainCards = await Promise.all(domainGroups.map(g => renderDomainCard(g)));
+    openTabsMissionsEl.innerHTML = domainCards.join('');
     openTabsSection.style.display = 'block';
 
     // Restore collapsed state from localStorage
@@ -2781,6 +2826,47 @@ document.addEventListener('click', async (e) => {
 
     showToast('Saved for later');
     await renderDeferredColumn();
+    return;
+  }
+
+  // ---- Toggle bookmark on tab-card ----
+  if (action === 'toggle-bookmark') {
+    e.stopPropagation();
+    const tabUrl = decodeURIComponent(actionEl.dataset.tabUrl);
+    const tabTitle = actionEl.dataset.tabTitle || tabUrl;
+    if (!tabUrl) return;
+
+    const bookmarkIcon = actionEl.closest('.tab-card__bookmark');
+    const isCurrentlySaved = bookmarkIcon?.classList.contains('tab-card__bookmark--saved');
+
+    try {
+      if (isCurrentlySaved) {
+        // Remove from saved
+        await removeTabFromSaved(tabUrl);
+        if (bookmarkIcon) {
+          bookmarkIcon.classList.remove('tab-card__bookmark--saved');
+          bookmarkIcon.classList.add('tab-card__bookmark--removed');
+          setTimeout(() => bookmarkIcon.classList.remove('tab-card__bookmark--removed'), 300);
+        }
+        showToast('Removed from saved');
+      } else {
+        // Add to saved
+        const allTabs = await chrome.tabs.query({});
+        const match = allTabs.find(t => t.url === tabUrl);
+        const favIconUrl = match?.favIconUrl || null;
+
+        await saveTabForLater({ url: tabUrl, title: tabTitle, favIconUrl });
+        if (bookmarkIcon) {
+          bookmarkIcon.classList.add('tab-card__bookmark--saved');
+        }
+        showToast('Saved for later');
+      }
+
+      await renderDeferredColumn();
+    } catch (err) {
+      console.error('[tab-out] Failed to toggle bookmark:', err);
+      showToast('Failed to update bookmark');
+    }
     return;
   }
 
