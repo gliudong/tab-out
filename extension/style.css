@@ -1503,6 +1503,42 @@ header {
   100% { transform: scale(1); }
 }
 
+/* ---- Tab Card Close Icon ---- */
+.tab-card__close {
+  position: absolute;
+  top: 8px;
+  right: 44px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out), background 0.2s var(--ease-out);
+  z-index: 2;
+}
+
+.tab-card:hover .tab-card__close {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tab-card__close:hover {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.tab-card__close svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+}
+
 /* Mobile responsive */
 @media (max-width: 768px) {
   .tab-card__bookmark {

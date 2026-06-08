@@ -1594,6 +1594,9 @@ function renderTabCard(tab, urlCounts, semanticCounts, savedTabsMap = new Set())
       </div>
       ${badge}
       ${bookmarkIcon}
+      <button class="tab-card__close" data-action="close-single-tab" data-tab-url="${encodeURIComponent(tab.url)}" title="Close tab">
+        ${ICONS.close}
+      </button>
     </div>`;
 }
 
@@ -2737,7 +2740,8 @@ document.addEventListener('click', async (e) => {
 
   // ---- Focus a specific tab ----
   if (action === 'focus-tab') {
-    const tabUrl = actionEl.dataset.tabUrl;
+    const tabUrlEncoded = actionEl.dataset.tabUrl;
+    const tabUrl = tabUrlEncoded ? decodeURIComponent(tabUrlEncoded) : null;
     if (tabUrl) await focusTab(tabUrl);
     return;
   }
@@ -2745,8 +2749,9 @@ document.addEventListener('click', async (e) => {
   // ---- Close a single tab ----
   if (action === 'close-single-tab') {
     e.stopPropagation(); // don't trigger parent chip's focus-tab
-    const tabUrl = actionEl.dataset.tabUrl;
-    if (!tabUrl) return;
+    const tabUrlEncoded = actionEl.dataset.tabUrl;
+    if (!tabUrlEncoded) return;
+    const tabUrl = decodeURIComponent(tabUrlEncoded);
 
     // Close the tab in Chrome directly
     const allTabs = await chrome.tabs.query({});
@@ -2766,10 +2771,22 @@ document.addEventListener('click', async (e) => {
       chip.style.transform  = 'scale(0.8)';
       setTimeout(() => {
         chip.remove();
-        // For tab-cards, check if collection-group now has no cards
-        const collectionGroup = document.querySelector('.collection-group:has(.collection-group__cards:empty)');
+        // For tab-cards, update collection-group count
+        const collectionGroup = chip.closest('.collection-group');
         if (collectionGroup) {
-          animateCardOut(collectionGroup);
+          const countEl = collectionGroup.querySelector('.collection-group__count');
+          if (countEl) {
+            const currentCount = parseInt(countEl.textContent) || 0;
+            const newCount = Math.max(0, currentCount - 1);
+            if (newCount > 0) {
+              countEl.textContent = `${newCount} tabs`;
+            }
+          }
+          // Check if collection-group now has no cards
+          const cardsContainer = collectionGroup.querySelector('.collection-group__cards');
+          if (cardsContainer && cardsContainer.children.length === 0) {
+            animateCardOut(collectionGroup);
+          }
         }
         // Legacy mission-card support
         const parentCard = document.querySelector('.mission-card:has(.mission-pages:empty)');
@@ -2793,7 +2810,8 @@ document.addEventListener('click', async (e) => {
   // ---- Save a single tab for later (then close it) ----
   if (action === 'defer-single-tab') {
     e.stopPropagation();
-    const tabUrl   = actionEl.dataset.tabUrl;
+    const tabUrlEncoded = actionEl.dataset.tabUrl;
+    const tabUrl = decodeURIComponent(tabUrlEncoded);
     const tabTitle = actionEl.dataset.tabTitle || tabUrl;
     if (!tabUrl) return;
 
